@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a Cidade dos Dados com Marina, descubra seis conceitos e siga o fluxo dos dados em 14 cenários reais, treine em três níveis e jogue um quiz de 300 perguntas.">
+  <meta name="theme-color" content="#f8f6ec">
+  <title>Cidade dos Dados — O mistério dos 12 pedidos</title>
+  <link rel="icon" href="assets/bussola.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="conteudo.js"></script>
+  <script defer src="perguntas.js"></script>
+  <script defer src="exercicios.js"></script>
+  <script defer src="treino.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#principal">Pular para o conteúdo</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <button class="brand" type="button" data-go="mapa">
+        <img src="assets/bussola.svg" alt="" width="38" height="38">
+        <span>Cidade dos Dados</span>
+      </button>
+      <nav class="header-nav" aria-label="Navegação principal">
+        <button type="button" data-go="mapa" id="nav-mapa">Mapa da cidade</button>
+        <button type="button" data-go="cenarios" id="nav-cenarios">Cenários</button>
+        <button type="button" data-go="quiz" id="nav-quiz">Quiz <span class="quiz-total">300</span></button>
+      </nav>
+    </div>
+  </header>
+  <main id="principal" class="shell">
+    <div id="view"></div>
+    <nav id="tour" class="tour" aria-label="Paradas do passeio"></nav>
+  </main>
+  <footer class="site-footer">
+    <span>Cidade dos Dados</span>
+    <span>Um passeio por uma feira fictícia com a guia Marina.</span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form method="dialog" class="dialog-close"><button aria-label="Fechar explicação" value="fechar">×</button></form>
+    <div id="dialog-content"></div>
+  </dialog>
+  <!-- Imagens usadas pelo JavaScript. Ficam declaradas aqui para que o endereço seja
+       resolvido pelo HTML (inclusive quando a hospedagem reescreve os caminhos). -->
+  <div class="asset-sources" hidden>
+    <img id="asset-cidade" src="assets/cidade.jpg" alt="">
+    <img id="asset-marina" src="assets/marina.jpg" alt="">
+    <img id="asset-bussola" src="assets/bussola.svg" alt="">
+  </div>
+  <noscript><p class="noscript">Ative o JavaScript para explorar o mapa e responder ao quiz.</p></noscript>
+</body>
+</html>
