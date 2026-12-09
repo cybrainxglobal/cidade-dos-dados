@@ -1,16 +1,16 @@
 const paradas = [
   {
     id: "chuva", icon: "rain", color: "blue", titulo: "Chove dado todo dia", lugar: "A chuva de dados",
-    guia: "Quando a feira abre, cada clique, foto e compra vira uma gotinha. Abra o guarda-chuva e toque nas gotas para ver o que chegou.",
-    explicacao: "Um pedido pode deixar vários rastros. O clique registra uma intenção. O pagamento ajuda a verificar a compra. Uma mensagem pode indicar um cancelamento que ainda precisa ser confirmado.",
-    macete: "Aconteceu alguma coisa? Pode ter ficado um rastro.",
+    guia: "Tudo começa aqui. Cada clique, pagamento ou mensagem da feira vira uma gota de dado. O pedido #205 é o nosso primeiro suspeito: pegue no ar só as gotas que falam dele.",
+    explicacao: "Um mesmo pedido deixa rastros em lugares diferentes: o site registra o clique, o banco registra o pagamento e o WhatsApp guarda a mensagem do cliente. Cada rastro conta um pedaço da história. Juntos, eles mostram o que aconteceu de verdade.",
+    macete: "Aconteceu alguma coisa? Ficou um rastro. Junte os rastros para entender a história.",
     fundo: "Volume é a quantidade de dados. Variedade é a mistura de formatos, como texto, fotos e tabelas. Velocidade é o ritmo em que os dados chegam. Um único pedido pode aparecer em vários sistemas e cada rastro conta uma parte da história."
   },
   {
     id: "lago", icon: "lake", color: "blue", termo: "Data Lake", titulo: "O lago", lugar: "Lago",
-    guia: "Toda aquela chuva deságua aqui. Vou pegar um balde. Será que você consegue descobrir quantos pedidos foram confirmados só olhando o que veio nele?",
-    explicacao: "O Data Lake guarda arquivos e registros de vários formatos, muitas vezes bem próximos de como chegaram. Para responder à pergunta da feira, precisamos ligar os registros do mesmo pedido e conferir sua situação.",
-    macete: "Lago lembra guardar o original.",
+    guia: "Toda essa chuva deságua no lago. Aqui os arquivos ficam do jeitinho que chegaram, inclusive os do caixa da Dona Lu. Só que estão misturados com muita coisa. Me ajuda a achar as entregas do caixa deste domingo?",
+    explicacao: "O Data Lake guarda dados de todo tipo (planilhas, fotos, áudios, arquivos de sistemas) sem mudar nada. Isso é ótimo para investigar depois. Mas, sem etiquetas como fonte e data (os metadados), achar o arquivo certo vira caça ao tesouro.",
+    macete: "Lago lembra: guardar o original, com etiqueta.",
     fundo: "Guardar o original ajuda a investigar divergências e refazer análises quando a regra muda. Um lago pode ter áreas organizadas, um catálogo que descreve os arquivos e permissões. Sem esses cuidados, encontrar e interpretar os dados fica difícil.",
     x: 19, y: 36, ferramentas: [
       ["Microsoft", "OneLake", "O lago lógico do Microsoft Fabric. Pode reunir arquivos e tabelas em espaços de trabalho.", "Guardar fotos e arquivos originais da feira para consultar depois.", "Organize os arquivos por fonte e data. Controle quem tem acesso.", "https://learn.microsoft.com/en-us/fabric/onelake/onelake-overview/"],
@@ -20,8 +20,8 @@ const paradas = [
   },
   {
     id: "mercado", icon: "warehouse", color: "peach", termo: "Data Warehouse", titulo: "O supermercado", lugar: "Supermercado",
-    guia: "A cozinha de dados confere os pedidos, junta as cópias e põe as informações certas nas prateleiras. Você consegue separar as três fichas que não entram na conta?",
-    explicacao: "O tratamento padroniza formatos e aplica regras, como contar um pedido confirmado uma única vez. O Data Warehouse organiza as tabelas para análises e relatórios, como comparar as vendas por dia.",
+    guia: "As fichas do caixa chegaram ao supermercado. Aqui nada vai para a prateleira sem conferência. Elas vão passar uma a uma na esteira e você decide o que entra na conta. Lembre das pistas do #205 e do reenvio!",
+    explicacao: "No Data Warehouse, os dados são tratados antes de ir para a prateleira: tiramos cópias repetidas, aplicamos regras (como “estornado não é venda”) e organizamos tudo em tabelas prontas para relatórios. Esse caminho se chama ETL: extrair, transformar e carregar.",
     macete: "Warehouse lembra prateleira com etiqueta, pronta para consultar.",
     fundo: "A preparação pode acontecer antes de carregar os dados (ETL) ou depois que entram na plataforma (ELT). Nos dois casos, a cidade precisa definir o que significa “confirmado”, verificar os dados e registrar como chegou ao total.",
     x: 50, y: 24, ferramentas: [
@@ -32,9 +32,9 @@ const paradas = [
   },
   {
     id: "predio", icon: "building", color: "mint", termo: "Lakehouse", titulo: "O mesmo prédio", lugar: "Mesmo prédio",
-    guia: "Antes, um caminhão levava os dados para o supermercado e às vezes pegava trânsito. Agora, o lago e as prateleiras dividem a mesma estrutura. Qual andar vamos visitar?",
-    explicacao: "Um Lakehouse combina a flexibilidade do lago com recursos de análise e gerenciamento de tabelas. Os arquivos originais e as tabelas organizadas convivem sobre uma base integrada.",
-    macete: "Lake + house. Pense em arquivos e tabelas no mesmo endereço.",
+    guia: "Neste prédio, o lago e o supermercado moram juntos. No subsolo ficam os originais, no térreo os dados limpos e na cobertura os números prontos. Cada pessoa da feira precisa de um andar diferente: leve o elevador até lá.",
+    explicacao: "O Lakehouse junta a flexibilidade do lago com a organização do armazém numa base só. Muitas equipes dividem o prédio em três camadas: bronze (original), prata (limpo) e ouro (pronto para decidir). Como o original fica no subsolo, dá para recalcular tudo quando uma regra muda.",
+    macete: "Lake + house: arquivos e tabelas no mesmo endereço, em andares diferentes.",
     fundo: "O endereço é uma metáfora para a base técnica compartilhada. Os arquivos de origem podem conviver com tabelas em formatos como Delta ou Iceberg, que ajudam ferramentas compatíveis a interpretar, atualizar e consultar os dados. A preparação e as permissões continuam existindo.",
     x: 81, y: 17, ferramentas: [
       ["Microsoft", "Fabric Lakehouse", "Usa o OneLake para guardar arquivos e tabelas Delta, com ferramentas para transformar e consultar dados.", "Conservar as fichas originais e disponibilizar uma tabela com os pedidos confirmados no mesmo ambiente.", "A equipe ainda precisa configurar o tratamento e decidir quem pode abrir cada camada.", "https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview"],
@@ -44,9 +44,9 @@ const paradas = [
   },
   {
     id: "lojas", icon: "shop", color: "gold", termo: "Data Marts", titulo: "As lojas especializadas", lugar: "Lojas especializadas",
-    guia: "A praça tem uma vitrine para cada assunto. Se você quer descobrir quais campanhas trouxeram clientes, em qual porta vai bater?",
-    explicacao: "Um Data Mart é um recorte organizado para um público ou assunto. Marketing encontra suas campanhas, Vendas encontra seus produtos e Financeiro encontra seus pagamentos.",
-    macete: "Mart = loja menor. Pergunte: esta vitrine serve a quem?",
+    guia: "A prateleira ficou certinha, com 9 pedidos. Mas cada área da feira quer ver só a sua parte. Para isso existem as lojas especializadas. Tem fila no balcão: mande cada pessoa para a vitrine que responde à pergunta dela.",
+    explicacao: "Um Data Mart é uma vitrine com o recorte de que um público precisa: Marketing vê campanhas, Vendas vê produtos e Financeiro vê pagamentos. Uma boa vitrine mostra só os campos úteis e deixa de fora o que é sensível.",
+    macete: "Mart é vitrine. Pergunte: esta vitrine serve a quem?",
     fundo: "Um mart pode ser um conjunto de tabelas ou de visões, que são consultas salvas apresentadas como tabelas. Seu recorte pode vir de um Warehouse ou Lakehouse. Compartilhar as definições dos números ajuda a manter as vitrines coerentes.",
     x: 38, y: 65, ferramentas: [
       ["Microsoft", "Visões no Fabric Warehouse", "Uma visão SQL expõe um recorte de tabelas para um público. Um relatório do Power BI pode apresentar esse recorte.", "Dar ao Marketing uma visão com campanhas e pedidos por canal, com os campos úteis para a equipe.", "O recorte organizado é o mart. O gráfico é uma forma de visualizar seus dados.", "https://learn.microsoft.com/en-us/fabric/fundamentals/store-data"],
@@ -56,8 +56,8 @@ const paradas = [
   },
   {
     id: "bairros", icon: "people", color: "violet", termo: "Data Mesh", titulo: "Os bairros", lugar: "Bairros",
-    guia: "A fila na prefeitura dobrou a esquina! Agora cada bairro tem sua equipe de dados. Descubra quem responde por um estorno que sumiu da feira.",
-    explicacao: "No Mesh, as equipes que conhecem o assunto cuidam da qualidade, da atualização e da documentação dos dados que oferecem às outras áreas. A cidade combina regras em comum e oferece ferramentas compartilhadas.",
+    guia: "Ainda falta uma coisa: quem garante que o estorno do #205 chegue a todo mundo? Antes, todo problema ia para a fila da prefeitura e demorava semanas. Agora cada bairro cuida dos próprios dados. Encaminhe os chamados para quem cuida deles.",
+    explicacao: "No Data Mesh, cada área de negócio cuida dos dados que conhece melhor e os entrega como um produto: com dono, descrição, atualização combinada e um jeito fácil de pedir acesso. A cidade mantém regras comuns, como usar o mesmo id_pedido em todos os bairros.",
     macete: "Mesh pergunta: quem cuida?",
     fundo: "Bairro é um jeito de dizer domínio de negócio, como Financeiro. Tratar dados como produto significa ter responsável, público, documentação e compromisso de atualização. Uma plataforma de autosserviço e acordos em comum ajudam as equipes a trabalhar juntas.",
     x: 82, y: 62, ferramentas: [
@@ -68,8 +68,8 @@ const paradas = [
   },
   {
     id: "estradas", icon: "route", color: "rose", termo: "Data Fabric", titulo: "As estradas inteligentes", lugar: "Estradas inteligentes",
-    guia: "A feira quer cruzar pedidos com pagamentos. Vamos seguir as placas digitais e passar pela cancela de acesso para ver como os dados se encontram.",
-    explicacao: "Data Fabric é uma abordagem para conectar dados espalhados. Catálogos ajudam a descobrir onde estão, conexões permitem consultá-los ou movê-los e regras controlam como podem ser usados.",
+    guia: "Última pista! Precisamos cruzar os pedidos de Vendas com os pagamentos do Financeiro, sem copiar tudo para um lugar só. As estradas inteligentes têm placas para achar os dados, cancelas que conferem quem pode passar e um ponto de encontro. Vamos?",
+    explicacao: "Data Fabric é um jeito de conectar dados espalhados pela empresa. O catálogo funciona como as placas: diz onde cada dado está, quem cuida e quando foi atualizado. As permissões são as cancelas. E as conexões deixam os dados se encontrarem sem precisar de cópias.",
     macete: "Fabric pergunta: como os dados se encontram e circulam?",
     fundo: "Metadados são as informações das placas, como localização, dono e última atualização. Linhagem é o mapa de origem e do caminho percorrido. Catálogo, acesso e integração podem apoiar um Data Mesh na mesma organização. Microsoft Fabric é o nome de uma plataforma comercial da Microsoft.",
     x: 62, y: 51, ferramentas: [
@@ -79,26 +79,14 @@ const paradas = [
     ]
   },
   {
-    id: "resumo", icon: "check", color: "mint", titulo: "A cidade em harmonia", lugar: "Resumo da viagem",
-    guia: "O mistério dos pedidos mostrou como as peças da cidade se encaixam. Agora olhe o mapa inteiro e tente contar essa história com suas palavras.",
-    explicacao: "O lago recebe os originais. O supermercado oferece dados preparados. O mesmo prédio combina arquivos e tabelas. As lojas atendem a públicos específicos, os bairros cuidam dos dados e as estradas ajudam a conectá-los.",
+    id: "resumo", icon: "check", color: "mint", titulo: "Hora do veredito", lugar: "Resumo da viagem",
+    guia: "Você tem as pistas nas mãos. Agora é com você: explique para a Dona Lu por que o painel dizia 12 pedidos e o Financeiro dizia 9.",
+    explicacao: "O lago guardou tudo como chegou. O supermercado tratou e contou. O prédio manteve originais e números prontos lado a lado. As lojas mostraram a cada área a sua parte, os bairros deram dono a cada dado e as estradas conectaram tudo com segurança.",
     macete: "Guarde, prepare, reúna, recorte, cuide e conecte.",
     fundo: "Essa cidade ilustra seis ideias que podem coexistir. Uma organização pode publicar um mart a partir de um Lakehouse, dar a Vendas a responsabilidade por ele e usar práticas de Data Fabric para que outras áreas o encontrem com o acesso certo."
   }
 ];
 
-const bairros = [
-  { nome: "Marketing", loja: "Padaria do Marketing", cor: "gold", icon: "bread", pergunta: "De onde vieram os visitantes?", dados: "Campanhas, cliques e pedidos por canal.", dono: "A equipe de Marketing explica as campanhas e atualiza a origem dos visitantes." },
-  { nome: "Vendas", loja: "Açougue de Vendas", cor: "peach", icon: "tag", pergunta: "Quais produtos mais venderam?", dados: "Produtos, quantidades e pedidos confirmados.", dono: "A equipe de Vendas confere os pedidos, corrige quantidades e publica a situação de cada compra." },
-  { nome: "Financeiro", loja: "Farmácia do Financeiro", cor: "mint", icon: "receipt", pergunta: "Quais pagamentos e estornos foram registrados?", dados: "Pagamentos aprovados, valores e devoluções.", dono: "A equipe do Financeiro concilia pagamentos e corrige estornos. Ela documenta o identificador do pedido para que Vendas possa cruzar os dados." }
-];
-
-const chuva = [
-  { icon: "photo", nome: "Foto", cor: "peach", texto: "A foto mostra quais pães estavam expostos na feira." },
-  { icon: "cursor", nome: "Clique", cor: "gold", texto: "O clique registra a tentativa de colocar pão no carrinho." },
-  { icon: "table", nome: "Planilha", cor: "mint", texto: "A planilha pode trazer o número, a data e a situação de cada pedido." },
-  { icon: "chat", nome: "Mensagem", cor: "violet", texto: "Uma mensagem pode trazer o pedido de cancelamento que a equipe precisa verificar." }
-];
 
 // Cada cenário: id fixo (usado na URL e no progresso), problema real, conceitos da cidade,
 // fluxo (caixas do diagrama) e setas (o que viaja entre uma caixa e a próxima).

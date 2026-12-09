@@ -49,9 +49,6 @@ const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio"
 const caseIds = cenarios.map((entry) => entry.id);
 const questionsById = new Map(questions.map((q) => [q.id, q]));
 const QUIZ_KEY = "cidade-dos-dados-quiz-v2";
-const VISITS_KEY = "cidade-dos-dados-visitas-v1";
-const visited = new Set(readVisits());
-const checked = new Set();
 let locationId = readRoute();
 let caseFilter = "Todos";
 let currentQuiz = readQuiz();
@@ -64,18 +61,6 @@ function readRoute() {
   return "mapa";
 }
 
-function readVisits() {
-  try {
-    const stored = JSON.parse(localStorage.getItem(VISITS_KEY));
-    if (Array.isArray(stored)) return stored.filter((id) => paradas.some((stop) => stop.id === id));
-  } catch {}
-  return [];
-}
-
-function saveVisits() {
-  try { localStorage.setItem(VISITS_KEY, JSON.stringify([...visited])); } catch {}
-}
-
 function go(id) {
   if (locationId === id) return;
   history.pushState(null, "", "#" + id);
@@ -86,10 +71,6 @@ function go(id) {
 function render(move = false) {
   const stopIndex = paradas.findIndex((stop) => stop.id === locationId);
   const caseEntry = locationId.startsWith("caso-") ? cenarios.find((entry) => "caso-" + entry.id === locationId) : null;
-  if (stopIndex >= 0 && !visited.has(locationId)) {
-    visited.add(locationId);
-    saveVisits();
-  }
   document.querySelectorAll(".header-nav button").forEach((entry) => {
     const active = entry.dataset.go === locationId || (stopIndex >= 0 && entry.dataset.go === "mapa") ||
       ((caseEntry || locationId === "desafio") && entry.dataset.go === "cenarios");
@@ -166,20 +147,21 @@ function renderHome() {
       <div class="eyebrow">${icon("flag")} Um passeio com Marina</div>
       <h1 tabindex="-1">Cidade dos<br class="hero-break"> Dados<span class="title-dot">.</span></h1>
       <p class="hero-subtitle">O mistério dos 12 pedidos</p>
-      <p class="hero-description">A feira abriu, os pedidos chegaram e os números não batem. Viaje pela cidade para descobrir como dados espalhados viram respostas em que você pode confiar.</p>
+      <p class="hero-description">Domingo de feira: o painel da barraca da Dona Lu contou 12 pedidos, mas o Financeiro só confirmou 9. Quem está certo? Siga a Marina pela cidade, resolva uma missão em cada parada e junte as pistas.</p>
       <div class="hero-actions">${action("chuva", "Começar passeio", "primary", "flag")}${action("quiz", "Jogar quiz", "quiet")}</div>
-      ${guide("Vem comigo! Você pode seguir a história ou tocar em qualquer parada do mapa.")}
+      ${guide("Oi, eu sou a Marina! A Dona Lu vende pães na feira e está preocupada: o painel diz uma coisa, o Financeiro diz outra. Cada lugar desta cidade esconde uma pista. Bora investigar?")}
+      ${resumoCaderno()}
     </div>
     ${renderMap()}
   </section>`;
 }
 
 function renderTour() {
-  return `<div class="tour-heading"><h2>Paradas do passeio</h2><button type="button" data-go="resumo" class="text-button">Ver resumo</button></div>
+  return `<div class="tour-heading"><h2>Paradas do passeio <small>${totalPistas()} de ${paradasComPista().length} pistas</small></h2><button type="button" data-go="resumo" class="text-button">Ver resumo</button></div>
     <div class="tour-grid">${placeList.map((stop) => `<button type="button" class="stop-card" data-go="${stop.id}" ${stop.id === locationId ? 'aria-current="step"' : ""}>
       ${colorIcon(stop.icon, stop.color)}
       <span><strong>${stop.termo}</strong><small>${stop.lugar}</small></span>
-      ${visited.has(stop.id) ? icon("check", "visited") : ""}
+      ${pistas[stop.id] ? `<span class="visited" title="Pista coletada">${icon("check")}</span>` : ""}
     </button>`).join("")}</div>`;
 }
 
@@ -201,7 +183,7 @@ function renderStop(stop, index) {
       </div>
     </div>
     <div class="scene-right">
-      ${activities[stop.id]()}
+      ${renderMissao(stop.id)}
       ${stop.ferramentas ? renderTools(stop) : ""}
     </div>
   </section>`;
@@ -223,87 +205,6 @@ function vendorMark(i) {
     '<span class="brand-mark aws" aria-hidden="true">aws</span>'
   ];
   return marks[i];
-}
-
-function activityTitle(iconName, color, title, help = "") {
-  return `<div class="activity-head">${colorIcon(iconName, color)}<div><h2>${title}</h2>${help ? `<p>${help}</p>` : ""}</div></div>`;
-}
-
-const records = [
-  ["201","Pago"], ["202","Pago"], ["203","Pago"], ["204","Pago"],
-  ["205","Cancelado"], ["206","Pago"], ["207","Pago"], ["202","Pago"],
-  ["208","Pago"], ["209","Pago"], ["210","Pago"], ["207","Pago"]
-];
-const excluded = [4, 7, 11];
-
-const activities = {
-  chuva: () => `<section class="activity">
-    ${activityTitle("rain", "blue", "A previsão é de dados", "Toque nas gotas para abrir os registros.")}
-    <div class="rain-picture">${mapImage}<div class="rain-lines" aria-hidden="true"></div><div class="raindrops">${chuva.map((drop, i) => `<button type="button" class="drop ${drop.cor}" data-drop="${i}" aria-pressed="false">${icon(drop.icon)}${drop.nome}</button>`).join("")}</div></div>
-    <p id="activity-feedback" class="feedback" aria-live="polite">Cada tipo de registro guarda um pedaço da história da feira.</p>
-  </section>`,
-  lago: () => `<section class="activity">
-    ${activityTitle("lake", "blue", "O que veio no balde?", "Pegue uma amostra dos arquivos que chegaram ao lago.")}
-    <div class="lake-picture">${mapImage}<span class="photo-label">Rios e chuvas alimentam o lago</span></div>
-    <div class="activity-bottom"><button type="button" class="button secondary" data-scoop>Colher uma amostra</button>
-    <div id="activity-feedback" aria-live="polite" class="sample-feedback">O balde está vazio.</div></div>
-  </section>`,
-  mercado: () => `<section class="activity">
-    ${activityTitle("warehouse", "peach", "A estação de tratamento", "Marque o pedido cancelado e uma cópia de cada par repetido.")}
-    <div class="pipeline">${icon("lake")}<span>Originais</span><i></i>${icon("filter")}<span>Conferência</span><i></i>${icon("warehouse")}<span>Prateleira</span></div>
-    <div class="order-summary"><div><strong id="order-count">${12 - checked.size}</strong> fichas na contagem</div><button type="button" class="text-button" data-order-reset>Limpar</button></div>
-    <div class="order-grid">${records.map(([id, state], index) => `<button type="button" class="order ${state === "Cancelado" ? "cancelled" : ""}" data-order="${index}" aria-pressed="${checked.has(index)}" aria-label="Ficha ${index + 1}, pedido ${id}, ${state}"><strong>#${id}</strong><small>${state}</small></button>`).join("")}</div>
-    <p id="activity-feedback" class="feedback" aria-live="polite">${orderFeedback()}</p>
-  </section>`,
-  predio: () => `<section class="activity">
-    ${activityTitle("building", "mint", "O elevador do Lakehouse", "Abra os andares e compare com a viagem de caminhão.")}
-    <div class="floors">
-      <button type="button" class="floor floor-upper" data-floor="1" aria-pressed="false">${colorIcon("warehouse", "peach")}<span><strong>Andar de cima</strong><small>Tabelas organizadas</small></span><span class="floor-mark">1</span></button>
-      <div class="lift"><span></span><strong>Elevador</strong><span></span></div>
-      <button type="button" class="floor floor-lower" data-floor="0" aria-pressed="false">${colorIcon("lake", "blue")}<span><strong>Subsolo</strong><small>Arquivos e registros originais</small></span><span class="floor-mark">–1</span></button>
-    </div>
-    <div class="activity-bottom"><button type="button" class="text-button info-button" data-floor="2" aria-pressed="false">${icon("truck")} Como era antes?</button>
-    <p id="activity-feedback" class="sample-feedback" aria-live="polite">Os dois andares compartilham a base do mesmo prédio.</p></div>
-  </section>`,
-  lojas: () => teamActivity(false),
-  bairros: () => teamActivity(true),
-  estradas: () => `<section class="activity">
-    ${activityTitle("route", "rose", "Rota dos pagamentos", "Encontre os dados e simule a passagem pela cancela.")}
-    <div class="fabric-map">${mapImage}
-      <svg viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true">
-        <path class="route-line" d="M75 33 Q56 50 47 40 Q31 38 25 34 M75 33 Q110 46 119 30 M75 33 Q93 49 80 60 Q67 78 57 71 M80 60 Q106 51 124 66"/>
-      </svg>
-      <span class="route-start">Vendas</span><span class="route-end">Financeiro</span>
-    </div>
-    <div class="route-controls"><button type="button" class="button secondary" data-fabric="catalogo">${icon("route")} Localizar</button>
-      <button type="button" class="button secondary" data-fabric="acesso" disabled>${icon("lock")} Autorizar</button>
-      <button type="button" class="button secondary" data-fabric="negado" disabled>Testar sem acesso</button></div>
-    <p id="activity-feedback" class="feedback" aria-live="polite">A primeira placa do caminho é o catálogo.</p>
-  </section>`,
-  resumo: () => `<section class="activity summary-activity">
-    ${activityTitle("check", "mint", "Revise os seis conceitos", "Escolha um ponto para revisitar a parada.")}
-    ${renderMap()}
-    <div class="summary-notes">${placeList.map((stop, i) => `<button type="button" data-go="${stop.id}">${colorIcon(stop.icon, stop.color)}<span><strong>${stop.termo}</strong><small>${["Guarde os originais", "Prepare para consultar", "Reúna arquivos e tabelas", "Recorte por público", "Defina quem cuida", "Conecte com regras"][i]}</small></span></button>`).join("")}</div>
-    <div class="activity-bottom"><button type="button" class="button secondary" data-quick>Fazer desafio de 3 perguntas</button></div>
-  </section>`
-};
-
-function teamActivity(mesh) {
-  return `<section class="activity">
-    ${activityTitle(mesh ? "people" : "shop", mesh ? "violet" : "gold", mesh ? "Quem cuida de quê?" : "Qual loja responde?", mesh ? "Um estorno sumiu. Consulte o responsável de cada bairro." : "Abra uma loja para ver os dados daquela vitrine.")}
-    <div class="team-picture ${mesh ? "district-picture" : ""}">${mapImage}</div>
-    <div class="team-grid">${bairros.map((team, i) => `<button type="button" class="team-button ${team.cor}" ${mesh ? "data-district" : "data-shop"}="${i}" aria-pressed="false">${icon(mesh ? "people" : team.icon)}<strong>${mesh ? team.nome : team.loja}</strong></button>`).join("")}</div>
-    <p id="activity-feedback" class="feedback" aria-live="polite">${mesh ? "As equipes usam identificadores comuns para cruzar dados de pedidos." : "A mesma feira pode gerar várias vitrines para perguntas diferentes."}</p>
-  </section>`;
-}
-
-function orderFeedback() {
-  const right = checked.has(4) && [checked.has(1), checked.has(7)].filter(Boolean).length === 1 &&
-    [checked.has(6), checked.has(11)].filter(Boolean).length === 1 && checked.size === 3;
-  if (right) return "Prateleira pronta: 9 pedidos confirmados! Você separou um cancelamento e uma cópia de cada pedido repetido.";
-  if (!checked.size) return "Dica: compare os números das fichas. Cada pedido pago deve aparecer uma vez.";
-  if (checked.size === excluded.length) return "A contagem chegou a 9. Confira se você deixou uma ficha paga de cada pedido e excluiu o cancelado.";
-  return "Confira os números e o status. A feira teve duas cópias e um pedido cancelado.";
 }
 
 function renderCases() {
@@ -382,10 +283,6 @@ function openDialog(kicker, title, content) {
   dialog.showModal();
 }
 
-function updateFeedback(text) {
-  document.querySelector("#activity-feedback").textContent = text;
-}
-
 function pressOnly(target, selector) {
   main.querySelectorAll(selector).forEach((button) => button.setAttribute("aria-pressed", String(button === target)));
 }
@@ -408,55 +305,6 @@ document.addEventListener("click", (event) => {
     caseFilter = d.filter;
     pressOnly(button, "[data-filter]");
     document.querySelector(".case-grid").innerHTML = caseCards();
-  }
-  if ("drop" in d) {
-    pressOnly(button, "[data-drop]");
-    updateFeedback(chuva[Number(d.drop)].texto);
-  }
-  if ("scoop" in d) {
-    document.querySelector("#activity-feedback").innerHTML = '<div class="sample-items"><span>📷 Foto da banca</span><span>📄 Pedido #202</span><span>📄 Pedido #202</span><span>💬 Pedido de cancelamento</span></div><p>Duas fichas têm o mesmo número. A foto e a mensagem ajudam a investigar, mas o total exige tratamento.</p>';
-  }
-  if ("order" in d) {
-    const number = Number(d.order);
-    if (checked.has(number)) checked.delete(number);
-    else checked.add(number);
-    button.setAttribute("aria-pressed", String(checked.has(number)));
-    document.querySelector("#order-count").textContent = 12 - checked.size;
-    updateFeedback(orderFeedback());
-  }
-  if ("orderReset" in d) {
-    checked.clear();
-    main.querySelectorAll("[data-order]").forEach((order) => order.setAttribute("aria-pressed", "false"));
-    document.querySelector("#order-count").textContent = "12";
-    updateFeedback(orderFeedback());
-  }
-  if ("floor" in d) {
-    pressOnly(button, "[data-floor]");
-    const notes = ["O subsolo preserva arquivos como fotos e fichas originais. Você pode voltar aqui se a regra de contagem mudar.", "A prateleira de cima apresenta a tabela de pedidos consolidados. A feira consulta os 9 pedidos confirmados.", "Na solução antiga, o caminhão fazia viagens entre ambientes separados. A base integrada pode evitar alguns deslocamentos e cópias."];
-    updateFeedback(notes[Number(d.floor)]);
-  }
-  if ("shop" in d) {
-    const team = bairros[Number(d.shop)];
-    pressOnly(button, "[data-shop]");
-    updateFeedback(team.pergunta + " " + team.dados);
-  }
-  if ("district" in d) {
-    const team = bairros[Number(d.district)];
-    pressOnly(button, "[data-district]");
-    updateFeedback(team.dono);
-  }
-  if (d.fabric) {
-    const map = document.querySelector(".fabric-map");
-    map.dataset.state = d.fabric;
-    if (d.fabric === "catalogo") {
-      main.querySelectorAll(".route-controls [disabled]").forEach((control) => { control.disabled = false; });
-    }
-    const messages = {
-      catalogo: "O catálogo encontrou “Pagamentos da feira”. Responsável: Financeiro. Próximo passo: verificar o acesso.",
-      acesso: "A cancela abriu para Marina. Ela pode consultar os pagamentos autorizados e cruzá-los com os pedidos.",
-      negado: "A cancela ficou fechada para o visitante. O catálogo mostra o caminho para solicitar acesso ao Financeiro."
-    };
-    updateFeedback(messages[d.fabric]);
   }
   if ("quick" in d) {
     startQuiz(["lago", "mercado", "bairros"].map((topic) => questions.find((q) => q.topic === topic).id));

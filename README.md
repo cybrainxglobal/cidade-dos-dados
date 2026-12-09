@@ -2,7 +2,7 @@
 
 Um passeio interativo para quem nunca estudou dados. A guia Marina mostra seis conceitos (Data Lake, Data Warehouse, Lakehouse, Data Marts, Data Mesh e Data Fabric) como lugares de uma cidade e resolve o "mistério dos 12 pedidos".
 
-- **Mapa da cidade:** seis paradas com atividades e setas que mostram o caminho dos dados.
+- **Investigação com a Marina:** uma missão interativa em cada parada da cidade (pegar gotas no ar, achar arquivos pelos metadados, esteira de tratamento, elevador do Lakehouse, vitrines, chamados dos bairros, catálogo e cancela). Cada missão rende uma pista e até 3 estrelas; no fim, você resolve o mistério.
 - **Cenários reais:** 14 casos (chamados, Pix, estoque, clínica…) com diagrama de fluxo e 126 exercícios em três níveis: arrastar e soltar, ordenar, associar, completar lacunas, verdadeiro ou falso e outros.
 - **Quiz:** 300 perguntas com explicação em cada resposta.
 
