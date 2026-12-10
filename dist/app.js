@@ -23,7 +23,13 @@ const drawings = {
   flag: '<path d="M5 21V4m0 1c4-4 9 4 15 0v10c-6 4-11-4-15 0"/>',
   grip: '<circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/>',
   arrow: '<path d="M5 12h14m-6-6 6 6-6 6"/>',
-  back: '<path d="M19 12H5m6-6-6 6 6 6"/>'
+  back: '<path d="M19 12H5m6-6-6 6 6 6"/>',
+  cube: '<path d="m12 3 8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12 4 7.5"/>',
+  mind: '<circle cx="12" cy="12" r="2.6"/><circle cx="4.5" cy="5.5" r="1.8"/><circle cx="19.5" cy="5.5" r="1.8"/><circle cx="4.5" cy="18.5" r="1.8"/><circle cx="19.5" cy="18.5" r="1.8"/><path d="m6 7 4 3.3m4 0L18 7M6 17l4-3.3m4 0L18 17"/>',
+  play: '<path d="M7 4.5v15l12-7.5z"/>',
+  pause: '<path d="M8 5v14m8-14v14"/>',
+  rotate: '<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>',
+  target: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>'
 };
 
 const icon = (name, classes = "") =>
@@ -45,7 +51,7 @@ const main = document.querySelector("#view");
 const tour = document.querySelector("#tour");
 const dialog = document.querySelector("#dialog");
 const placeList = paradas.filter((stop) => stop.termo);
-const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio", "quiz", "glossario"];
+const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio", "quiz", "glossario", "mapa-mental", "cidade-3d"];
 const caseIds = cenarios.map((entry) => entry.id);
 const questionsById = new Map(questions.map((q) => [q.id, q]));
 const QUIZ_KEY = "cidade-dos-dados-quiz-v2";
@@ -72,13 +78,15 @@ function go(id) {
 function render(move = false) {
   const stopIndex = paradas.findIndex((stop) => stop.id === locationId);
   const caseEntry = locationId.startsWith("caso-") ? cenarios.find((entry) => "caso-" + entry.id === locationId) : null;
+  pararMapaMental();
+  pararCidade3D();
   document.querySelectorAll(".header-nav button").forEach((entry) => {
     const active = entry.dataset.go === locationId || (stopIndex >= 0 && entry.dataset.go === "mapa") ||
       ((caseEntry || locationId === "desafio") && entry.dataset.go === "cenarios");
     if (active) entry.setAttribute("aria-current", "page");
     else entry.removeAttribute("aria-current");
   });
-  tour.hidden = ["quiz", "cenarios", "desafio", "glossario"].includes(locationId) || Boolean(caseEntry);
+  tour.hidden = ["quiz", "cenarios", "desafio", "glossario", "mapa-mental", "cidade-3d"].includes(locationId) || Boolean(caseEntry);
   if (!tour.hidden) tour.innerHTML = renderTour();
   if (locationId === "mapa") main.innerHTML = renderHome();
   else if (locationId === "cenarios") main.innerHTML = renderCases();
@@ -86,7 +94,11 @@ function render(move = false) {
   else if (caseEntry) main.innerHTML = renderCase(caseEntry);
   else if (locationId === "quiz") main.innerHTML = renderQuiz();
   else if (locationId === "glossario") main.innerHTML = renderGlossario();
+  else if (locationId === "mapa-mental") main.innerHTML = renderMapaMental();
+  else if (locationId === "cidade-3d") main.innerHTML = renderCidade3D();
   else main.innerHTML = renderStop(paradas[stopIndex], stopIndex);
+  if (locationId === "mapa-mental") iniciarMapaMental();
+  if (locationId === "cidade-3d") iniciarCidade3D();
   if (move) {
     window.scrollTo(0, 0);
     main.querySelector("h1").focus({ preventScroll: true });
@@ -180,7 +192,7 @@ function renderHome() {
       <h1 tabindex="-1">Cidade dos<br class="hero-break"> Dados<span class="title-dot">.</span></h1>
       <p class="hero-subtitle">O mistério dos 12 pedidos</p>
       <p class="hero-description">Domingo de feira: o painel da barraca da Dona Lu contou 12 pedidos, mas o Financeiro só confirmou 9. Quem está certo? Siga a Marina pela cidade, resolva uma missão em cada parada e junte as pistas.</p>
-      <div class="hero-actions">${action("chuva", "Começar passeio", "primary", "flag")}${action("quiz", "Jogar quiz", "quiet")}</div>
+      <div class="hero-actions">${action("chuva", "Começar passeio", "primary", "flag")}${action("quiz", "Jogar quiz", "quiet")}${action("cidade-3d", "Ver a cidade em 3D", "quiet", "cube")}</div>
       ${guide("Oi, eu sou a Marina! A Dona Lu vende pães na feira e está preocupada: o painel diz uma coisa, o Financeiro diz outra. Cada lugar desta cidade esconde uma pista. Bora investigar?")}
       ${resumoCaderno()}
     </div>
@@ -331,10 +343,7 @@ document.addEventListener("click", (event) => {
     }
     return;
   }
-  if (d.termo) {
-    const termo = glossario.find((g) => g.id === d.termo);
-    return openDialog(`${icon("bulb")} Glossário da Marina`, termo.termo, `${explicacaoTermo(termo)}<button type="button" class="text-button" data-go="glossario" data-ancora="g-${termo.id}">${icon("arrow")} Ver todas as palavras</button>`);
-  }
+  if (d.termo) return abrirTermo(d.termo);
   if (d.detail) {
     const stop = paradas.find((s) => s.id === d.detail);
     return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${comGlossario(stop.fundo)}</p>${memoria(stop.macete, stop.pergunta)}`);
