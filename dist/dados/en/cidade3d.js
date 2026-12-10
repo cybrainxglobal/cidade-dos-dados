@@ -70,10 +70,11 @@ const textos3D = {
     "Dev garage",
     "Test garage",
     "Tracks · partitions",
-    "Pipe · mirroring"
+    "Pipe · mirroring",
+    "Camera · audit log"
   ],
-  // Text shown above the stall, before and after solving the mystery.
-  painelFeira: ["dashboard: 12 orders?", "dashboard: 9 orders ✓"],
+  // Text shown above the stall: before and after solving the mystery, and when the data is late.
+  painelFeira: ["dashboard: 12 orders?", "dashboard: 9 orders ✓", "dashboard: yesterday's data ⚠"],
   rotas: {
     lote: {
       nome: "Register batch",
@@ -440,6 +441,147 @@ const textos3D = {
           aws: "Deployment to the production account, followed in Amazon CloudWatch.",
           fala: "The change is in production, and the tower is watching everything." }
       ]
+    },
+    "falha-reenvio": {
+      nome: "The internet dropped",
+      sub: "The register resent the file and some sales arrived twice. See the damage on the dashboard and the rule that stops double counting.",
+      etapas: [
+        { titulo: "The internet drops mid-send", onde: "Dona Lu's stall · source",
+          cidade: "Mid-morning, the stall's internet drops right while the register is sending the tickets. Not knowing whether the send finished, the register does what anyone would: it sends again. But some of the tickets had already arrived. Now some sales travel through the city twice, identical, like a letter mailed two times.",
+          dados: "Network failures are common, and systems usually resend when they don't get a confirmation. The result is duplicates: the same record arriving more than once. This isn't rare; it's something every pipeline has to expect and handle.",
+          ms: "The Data Factory pipeline has retries configured, and a resend can bring the same file twice.",
+          gcp: "Pub/Sub delivers each message at least once: repeats can happen and have to be handled.",
+          aws: "Kinesis and AWS Glue jobs can reprocess records after a failure: repeats have to be handled.",
+          fala: "The internet dropped and the register sent it again: now there are copies!" },
+        { titulo: "The dashboard counts double", onde: "Dona Lu's dashboard · reconciliation",
+          cidade: "The dashboard reads the raw tickets, unchecked, and shows 12 orders. Finance, looking at the bank statement, counts 9. Nobody lied: the dashboard added up the copies. That's how the mystery of the 12 orders is born.",
+          dados: "When a number doesn't match between two places, reconciliation (comparing with another trusted source, like the statement) reveals the problem. Duplicates inflate totals, counts and averages, and decisions made with those numbers come out wrong too.",
+          ms: "A query on the SQL endpoint comparing the dashboard total with Finance's statement.",
+          gcp: "A BigQuery query comparing the dashboard total with Finance's statement.",
+          aws: "An Amazon Athena query comparing the dashboard total with Finance's statement.",
+          fala: "12 on the dashboard, 9 on the statement: someone counted twice." },
+        { titulo: "The load that never counts twice", onde: "Conveyor belt · idempotency",
+          cidade: "The conveyor belt gets a simple rule: each ticket has an order number, and the inspection arch notes every number that has already gone through. If a ticket arrives with a number it has already seen, it goes into the discard box. The register can resend as many times as it likes: the result is always the same, 9 orders.",
+          dados: "This is idempotency: running the same load once or many times gives the same result. In practice, you use a unique key (the order_id) and a MERGE, which updates what already exists and only inserts what's new, instead of appending everything again. That way, resends and retries stop being dangerous.",
+          ms: "MERGE on order_id into a Delta table, in a notebook or in Fabric Warehouse.",
+          gcp: "MERGE on order_id in BigQuery.",
+          aws: "MERGE on order_id into an Iceberg table (Athena or Glue) or in Amazon Redshift.",
+          fala: "A repeated order number doesn't get in: the dashboard is back to 9." }
+      ]
+    },
+    "falha-esteira": {
+      nome: "The conveyor belt jammed",
+      sub: "At 1:05 p.m. the conveyor belt stops in the middle of the load. Who notices? Who gets alerted? And what does the dashboard show meanwhile?",
+      etapas: [
+        { titulo: "The conveyor belt jams at 1:05 p.m.", onde: "Conveyor belt · ETL",
+          cidade: "In the middle of the load, the conveyor belt stops: a ticket arrived with the date written in a format nobody expected, and the machine doesn't know what to do with it. The tickets stay frozen where they were, the arch light turns red and the supermarket gets nothing new.",
+          dados: "Pipelines fail for many reasons: a file out of the standard format, an expired password, a server down, running out of memory. The failure itself is normal. The danger is nobody noticing and, the next day, people deciding with old numbers thinking they're today's.",
+          ms: "A Data Factory pipeline activity fails and is marked in red in monitoring.",
+          gcp: "A DAG task in Cloud Composer fails and is marked in red.",
+          aws: "An AWS Step Functions (or MWAA) step fails and is marked in red.",
+          fala: "The conveyor belt jammed in the middle of the load!" },
+        { titulo: "The tower notices and raises the alarm", onde: "Control tower · monitoring",
+          cidade: "In the tower, the cleaning task turns red on the map and the following ones don't even start, so half-finished data doesn't spread. The siren sounds: the tower tries again twice, on its own, and since that doesn't fix it, it calls the on-call person's phone, with the task name and the reason for the error.",
+          dados: "This is observability: metrics, logs and alerts that show what's happening in the pipelines. A good practice is to have automatic retries for passing failures and a clear alert for someone who can fix it. Whoever gets the alert shouldn't have to guess what broke.",
+          ms: "Activator or Azure Monitor alerts, sending an email or a Teams message when the pipeline fails.",
+          gcp: "Cloud Monitoring alerts on Cloud Composer, sending an email or a message.",
+          aws: "Amazon CloudWatch alarms with notifications through Amazon SNS when the workflow fails.",
+          fala: "The tower tried again, no luck, so it called whoever is on call." },
+        { titulo: "Better late than wrong", onde: "Dona Lu's dashboard · SLA",
+          cidade: "The dashboard doesn't pretend everything is fine: it shows a yellow warning saying the numbers are from yesterday. Dona Lu knows not to decide anything with them for now. Meanwhile, the on-call person fixes the odd ticket, the tower runs the load again and, at 1:40 p.m., the dashboard is up to date again.",
+          dados: "The SLA is the promise of when data will be ready, for example: “every day by 2 p.m.”. Freshness shows when the data was last updated. Showing the last update time on the dashboard, and warning when it's late, keeps people from deciding with old numbers without knowing.",
+          ms: "The last refresh time on the Power BI report and an alert when it passes the agreed time.",
+          gcp: "The last refresh time on the Looker dashboard and a Cloud Monitoring alert when it's late.",
+          aws: "The last refresh time on the QuickSight dashboard and a CloudWatch alarm when it's late.",
+          fala: "Dashboard warning: yesterday's data. Better late than wrong." }
+      ]
+    },
+    "falha-regra": {
+      nome: "The rule changed",
+      sub: "Finance changes the refund rule and past months become wrong. Since the original was kept, history can be redone.",
+      etapas: [
+        { titulo: "The rule changed, and the past went wrong", onde: "Supermarket · Data Warehouse",
+          cidade: "Finance announces: from now on, partial refunds must also be left out, and that applies to the last three months too. The supermarket shelves were stocked with the old rule. Today's numbers will come out right, but July, August and September are still wrong on the shelves.",
+          dados: "Business rules change all the time. When a change applies to the past, fixing tomorrow's load isn't enough: the old data has to be recalculated. If the company only kept the final, cleaned result, there's no way to redo the math, because the original information is gone.",
+          ms: "Fabric Warehouse tables with past months calculated under the old rule.",
+          gcp: "BigQuery tables with past months calculated under the old rule.",
+          aws: "Amazon Redshift tables with past months calculated under the old rule.",
+          fala: "The rule changed backwards: three months of wrong shelves!" },
+        { titulo: "The original saves the day", onde: "Lake · reprocessing",
+          cidade: "Since the lake kept every file just as it arrived, Marina asks the conveyor belt to run the last three months of files again, now with the new rule. The conveyor belt runs faster than usual, and the old tickets leave the lake and travel to the supermarket once more.",
+          dados: "This is a backfill: running the pipeline again for a period in the past, from the raw data that was kept (the bronze layer). That's why the original is never deleted. A good backfill runs in parts (one day or one month at a time) and is idempotent: it replaces the whole period without duplicating anything.",
+          ms: "The Data Factory pipeline called with date parameters, reading the OneLake files month by month.",
+          gcp: "A DAG backfill in Cloud Composer (Airflow), reading the Cloud Storage files day by day.",
+          aws: "The AWS Glue job run with date parameters, reading the Amazon S3 files month by month.",
+          fala: "Good thing the original was kept: everything can be redone." },
+        { titulo: "History fixed, and everyone told", onde: "Supermarket · reprocessed",
+          cidade: "The three months of shelves are swapped for the new versions, and the supermarket glows green again. Marina leaves a note on the door: “July to September recalculated with the new refund rule”. Anyone holding an old report knows the number changed, and why.",
+          dados: "After reprocessing, it's important to check (do the totals match Finance's?), record the change and tell the people who use the data, because reports already sent may change. Lineage helps find which dashboards depend on the tables that were rebuilt.",
+          ms: "Updated Warehouse tables, with Fabric lineage showing which reports were affected.",
+          gcp: "Updated BigQuery tables, with Knowledge Catalog lineage showing who uses the data.",
+          aws: "Updated Redshift tables, with SageMaker Unified Studio lineage showing who uses the data.",
+          fala: "Three months redone, checked and with a heads-up for everyone." }
+      ]
+    },
+    "falha-cancela": {
+      nome: "The gate opened for everyone",
+      sub: "A wrong permission leaves the gate open for anyone. The camera records, someone notices and the gap is closed.",
+      etapas: [
+        { titulo: "The gate stays open", onde: "Gate · permission",
+          cidade: "To make a test easier, someone gives “everyone in the company” access to the customer table and forgets to undo it. The gate stays up. A visitor without a badge, who has nothing to do with sales, walks straight through and reaches the intersection where the customer data is, with names, phone numbers and addresses.",
+          dados: "Overly broad permissions are one of the most common causes of data leaks. Access for “everyone”, shared accounts and forgotten test permissions open the way for people who shouldn't see the data. Exposed personal data is also a legal problem, under privacy laws like Brazil's LGPD (similar to the GDPR).",
+          ms: "A workspace or OneLake permission given to a group that's too large, like the whole company.",
+          gcp: "An IAM role in BigQuery given to a group that's too large, like the company's entire domain.",
+          aws: "A Lake Formation permission (or an S3 policy) that's too open.",
+          fala: "Gate open for everyone: someone without a badge walked through!" },
+        { titulo: "The camera records who went through", onde: "Gate camera · audit log",
+          cidade: "Next to the gate there's a camera that records every pass: who went through, at what time and what they took. An automatic alert finds the activity odd: an unknown badge read every customer phone number at 3 a.m. The camera light flashes and the tower alerts the security team.",
+          dados: "The audit log keeps track of who accessed each piece of data, when and what they did. It's used to investigate afterwards and also for real-time alerts, like access outside working hours or mass reads of personal data. Without auditing, a leak can go unnoticed for months.",
+          ms: "The Microsoft Purview audit log, with alerts on unusual access.",
+          gcp: "BigQuery Cloud Audit Logs, with alerts on unusual access.",
+          aws: "AWS CloudTrail recording access, with alerts in CloudWatch or GuardDuty.",
+          fala: "The camera recorded it: unknown badge, 3 a.m." },
+        { titulo: "Close, review and report", onde: "Gate · least privilege",
+          cidade: "The gate is closed at once and the visitor's badge is canceled. Then the team reviews who really needs each table: Finance sees payments, Marketing sees campaigns, and phone numbers show up covered for almost everyone. Since personal data was exposed, the company assesses the risk and notifies whoever needs to be notified.",
+          dados: "The response has three steps: contain (remove the access), fix (apply least privilege, give access to small groups with an expiry date, mask sensitive data) and communicate. Under Brazil's LGPD, incidents that may bring relevant risk or harm must be reported to the national data protection authority (ANPD) and to the people affected, much as the GDPR requires. Reviewing permissions from time to time keeps the gate from being left open again.",
+          ms: "Permissions reviewed in the workspace and in OneLake, dynamic data masking and Microsoft Purview labels.",
+          gcp: "IAM roles reviewed, column-level security and data masking in BigQuery.",
+          aws: "Lake Formation permissions reviewed, with column filters and access only for those who need it.",
+          fala: "Gate closed: everyone sees only what they need." }
+      ]
     }
-  }
+  },
+  // Model challenge: "lugar" is the right answer (the place code; don't translate it).
+  desafio: [
+    { lugar: "feira", pergunta: "Where is data born, at the moment a sale is recorded at the register?",
+      porque: "It's the source: the system where the sale happens and the data is created. Everything that comes after depends on how it was recorded there." },
+    { lugar: "nuvem", pergunta: "How does data come into the city, from files, systems and events?",
+      porque: "Through the rain of data, which is ingestion: bringing data from the sources into the platform, in batches or in real time." },
+    { lugar: "lago", pergunta: "Where is the file kept just as it arrived, copies and all, as evidence of what happened?",
+      porque: "The lake (Data Lake) keeps the original, in any format and at low cost, without fixing anything. That way any calculation can be redone later." },
+    { lugar: "esteira", pergunta: "Where are the copies and the refund taken out, ticket by ticket, always with the same rule?",
+      porque: "On the conveyor belt (ETL): extract, transform and load. The cleaning rule is written once and always applied the same way." },
+    { lugar: "mercado", pergunta: "Where is checked data kept, in fact and dimension tables, ready for SQL reports?",
+      porque: "The supermarket (Data Warehouse) stores processed, organized data, like products with a label and a checked price on the shelf." },
+    { lugar: "predio", pergunta: "Which place keeps the original and the finished data in the same building, on bronze, silver and gold floors?",
+      porque: "The Lakehouse building combines the lake's cheap, open storage with the warehouse's organization, without copying from one to the other." },
+    { lugar: "lojas", pergunta: "Finance wants to see only payments and refunds, without customers' phone numbers. Where does it go?",
+      porque: "The shops (Data Marts) are slices made for each area, with fewer tables and only the fields it needs." },
+    { lugar: "bairros", pergunta: "Where does each area look after its own data and offer it as a product to the others?",
+      porque: "In the neighborhoods (Data Mesh), whoever understands the data looks after it, with shared tools and rules agreed by everyone." },
+    { lugar: "estradas", pergunta: "What connects data spread across many places, without copying, with signposts, gates and shortcuts?",
+      porque: "The smart roads (Data Fabric) are a layer that connects, protects and traces data where it lives, using metadata." },
+    { lugar: "antena", pergunta: "Where do the website and app clicks come from, one by one, the moment they happen?",
+      porque: "From the antenna. This is streaming: each event is sent as soon as it happens, without waiting for a batch." },
+    { lugar: "torre", pergunta: "Who triggers the tasks every day at 1 p.m., in the right order, and raises the alarm if one fails?",
+      porque: "The control tower handles orchestration: it follows a map of tasks (the DAG) and records what ran, how long it took and what failed." },
+    { lugar: "banco", pergunta: "Where is each website order recorded right away, and a heavy calculation would slow the website down?",
+      porque: "The store database is an operational database (OLTP), built for many small, fast operations. Heavy analysis goes to a copy." },
+    { lugar: "usina", pergunta: "Where is a huge job split across several machines, all working at the same time?",
+      porque: "At the power plant (Spark), a shift supervisor, the driver, splits the work among the workers and puts the result together at the end." },
+    { lugar: "estacao", pergunta: "Where do events become train cars in order and stay stored so several systems can read them, each at its own pace?",
+      porque: "The train station is stream messaging, like Kafka: events are kept for a while and each reader notes how far it has read." },
+    { lugar: "oficina", pergunta: "Where is a new rule reviewed and tested before it reaches the real conveyor belt?",
+      porque: "In the code workshop (CI/CD): Git, review by someone else, automated tests and the Dev and Test environments before production." }
+  ]
 };

@@ -3,6 +3,7 @@
 // lago + supermercado ou Lakehouse), os cliques em tempo real, o Data Mesh, o Data Fabric,
 // o espelhamento do banco e a publicação de uma mudança (CI/CD). Alguns lugares podem ser
 // vistos por dentro: as paredes da frente somem, como numa casa de bonecas.
+// Também há simulações de falha ("E se der errado?") e um jogo de perguntas ("Desafio na maquete").
 
 // ---------- Vetores e cores ----------
 const V3 = {
@@ -190,7 +191,8 @@ const DETALHES3D = [
   { grupo: "oficina", p: [3.1, 2.3, -17.6], termo: "ambientes" },
   { grupo: "oficina", p: [5.3, 2.3, -17.6], termo: "ambientes" },
   { grupo: "estacao", p: [19.8, 1.3, -4.2], termo: "particao" },
-  { grupo: "banco", p: [-11.55, 1.55, -10.05], termo: "mirroring" }
+  { grupo: "banco", p: [-11.55, 1.55, -10.05], termo: "mirroring" },
+  { grupo: "estradas", p: [9.6, 2.45, 4.6], termo: "auditoria" }
 ];
 
 function trajeto3(x, y, z) {
@@ -334,6 +336,38 @@ const ROTAS3D = [
       { fase: "processamento", lugar: "oficina", anel: [3.1, -17.6, 1.2], foco: [3.6, 0.8, -17.4], dist: 15, termo: "ambientes" },
       { fase: "processamento", lugar: "oficina", anel: [5.3, -17.6, 1.2], foco: [5, 0.8, -17.4], dist: 15, termo: "ambientes" },
       { fase: "saida", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "ci-cd" }
+    ] },
+  // "E se der errado?": simulações de falha. Cada etapa tem um "efeito", que muda algo na maquete.
+  { id: "falha-reenvio", grupo: "falha", cor: "#c8463a",
+    caminho: trajeto3(-19.4, 0.6, 7.3).ate(-18.3, 0.6, 8.9).parada()
+      .ate(-15, 0.55, 5.8).ate(-12, 0.55, 4).ate(-12.9, 0.6, 0.6).ate(-10.3, 1.05, -2.8).ate(-6.7, 1.05, -5.1).parada().fim(),
+    etapas: [
+      { fase: "problema", lugar: "feira", anel: [-21.1, 7, 2.4], foco: [-19.8, 1.4, 7.2], dist: 20, termo: "duplicata", efeito: "sem-sinal" },
+      { fase: "sintoma", lugar: "feira", anel: [-19.3, 9.4, 1.6], foco: [-19, 1.6, 8.6], dist: 17, termo: "conciliacao", efeito: "dobro" },
+      { fase: "solucao", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "idempotencia", efeito: "idempotente" }
+    ] },
+  { id: "falha-esteira", grupo: "falha", cor: "#d9762b",
+    caminho: trajeto3(-6.7, 1.05, -5.1).ate(-10.3, 1.05, -2.8).ate(-12.9, 0.6, 0.6).ate(-11.4, 0.6, 2.7).ate(-8.8, 0.6, 3.4).parada()
+      .ate(-10.4, 0.55, 3.2).ate(-12, 0.55, 4).ate(-15, 0.55, 5.8).ate(-18.3, 0.6, 8.9).parada().fim(),
+    etapas: [
+      { fase: "problema", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "pipeline", efeito: "esteira-parada" },
+      { fase: "sintoma", lugar: "torre", anel: [-7, 4.6, 2.1], foco: [-7.9, 4.4, 4], dist: 14, termo: "observabilidade", dentro: "torre", efeito: "alarme" },
+      { fase: "solucao", lugar: "feira", anel: [-19.3, 9.4, 1.6], foco: [-19, 1.6, 8.6], dist: 17, termo: "sla", efeito: "atrasado" }
+    ] },
+  { id: "falha-regra", grupo: "falha", cor: "#b8862a",
+    caminho: trajeto3(0, 0.95, -5.3).ate(-1.4, 1, -5.6).ate(-3.1, 1.05, -7.4).ate(-6.7, 1.05, -5.1).ate(-10.3, 1.05, -2.8).ate(-12.9, 0.6, 0.6).parada()
+      .ate(-10.3, 1.05, -2.8).ate(-6.7, 1.05, -5.1).ate(-3.1, 1.05, -7.4).ate(-1.4, 1, -5.6).ate(0, 0.95, -5.3).parada().fim(),
+    etapas: [
+      { fase: "problema", lugar: "mercado", anel: [0, -5.3, 1.3], foco: [0, 1.2, -6.6], dist: 18, termo: "estorno", efeito: "regra" },
+      { fase: "solucao", lugar: "lago", anel: [-12.9, 0.6, 1.4], foco: [-9.5, 0.8, -2.6], dist: 25, termo: "backfill", efeito: "reprocessar" },
+      { fase: "solucao", lugar: "mercado", anel: [0, -5.3, 1.3], foco: [0, 1.2, -6.6], dist: 18, termo: "reprocessar", efeito: "corrigido" }
+    ] },
+  { id: "falha-cancela", grupo: "falha", cor: "#8f3356",
+    caminho: trajeto3(7.4, 0.6, 5.78).ate(7.2, 0.6, 5.74).parada().ate(7, 0.6, 5.7).parada().fim(),
+    etapas: [
+      { fase: "problema", lugar: "estradas", anel: [8.8, 6, 1.4], foco: [9.4, 0.8, 6.1], dist: 17, termo: "permissao", efeito: "intruso" },
+      { fase: "sintoma", lugar: "estradas", anel: [9.6, 4.6, 0.9], foco: [8.6, 1, 5.5], dist: 15, termo: "auditoria", efeito: "auditoria" },
+      { fase: "solucao", lugar: "estradas", anel: [8.8, 6, 1.4], foco: [9.4, 0.8, 6.1], dist: 17, termo: "menor-privilegio", efeito: "fechada" }
     ] }
 ];
 
@@ -350,6 +384,9 @@ ROTAS3D.forEach((r) => {
 });
 const rotaAtual3 = () => ROTAS3D.find((r) => r.id === C3.percurso);
 const irmas3 = (r) => (r && r.familia ? ROTAS3D.filter((o) => o.familia === r.familia) : []);
+// As simulações de falha ficam fora da "Cidade viva": lá tudo funciona.
+const rotasNormais3 = () => ROTAS3D.filter((r) => r.grupo !== "falha");
+const efeito3 = () => etapaAtual3()?.efeito || null;
 
 // ---------- Estado ----------
 const C3 = {
@@ -363,7 +400,9 @@ const C3 = {
   visao: "cidade", fluxos: false, vel: 1, camModo: "passeio",
   marina: null,
   // Lugar visto por dentro agora e o caminho escolhido em cada família de percursos
-  dentro: null, variantes: {}
+  dentro: null, variantes: {},
+  // Relógio da esteira (para quando ela trava) e o jogo "Desafio na maquete"
+  tEst: 0, desafio: null
 };
 const VEL3 = 3.6;
 const PAUSA3 = 3.6;
@@ -372,7 +411,7 @@ const PREFS3 = "cidade-dos-dados-3d";
 const VISOES3D = ["cidade", "ms", "gcp", "aws"];
 const COR_NUVEM3 = { ms: "#9fd3ff", gcp: "#b9f0a8", aws: "#ffc27a" };
 // Fases do caminho dos dados: as mesmas cores das etiquetas do painel, um pouco mais vivas.
-const COR_FASE3 = { entrada: "47,127,208", processamento: "224,122,46", saida: "35,160,110" };
+const COR_FASE3 = { entrada: "47,127,208", processamento: "224,122,46", saida: "35,160,110", problema: "208,72,58", sintoma: "217,150,40", solucao: "35,160,110" };
 // Câmeras: inclinação e distância relativa.
 const CAMERAS3D = { passeio: { pitch: 0.62, zoom: 1 }, cima: { pitch: 1.28, zoom: 1.12 }, rua: { pitch: 0.2, zoom: 0.62 } };
 const VELOCIDADES3D = [1, 2, 0.5];
@@ -656,6 +695,10 @@ function montarCidade3D() {
   push(caixa3(10.25, 1.55, 4.95, 11.75, 1.95, 5.05, "#b54a6b"));
   push(caixa3(10.45, 1.05, 4.95, 11.55, 1.38, 5.05, "#f2ead8"));
   for (const [x, z] of [CANCELA3D.a, CANCELA3D.b]) push(caixa3(x - 0.13, 0, z - 0.13, x + 0.13, 1.05, z + 0.13, "#3d4148", { topo: "#d2553c" }));
+  // Câmera de segurança da cancela: grava quem passa (o registro de auditoria)
+  push(caixa3(9.55, 0, 4.55, 9.65, 1.9, 4.65, "#5b6066"));
+  push(caixa3(9.25, 1.82, 4.48, 9.75, 2.1, 4.72, "#2f3a44", { topo: "#4a5560" }));
+  push(caixa3(9.12, 1.88, 4.54, 9.25, 2.04, 4.66, "#11161a"));
 
   // Antena do site e do app
   push(caixa3(23.3, 0, -2.7, 24.7, 0.4, -1.3, "#9aa1a8"));
@@ -1020,7 +1063,7 @@ function trechosRota3(r) {
 
 function desenharFluxos3(lista) {
   const atual = ROTAS3D.find((r) => r.id === C3.percurso);
-  const rotas = atual ? [atual] : ROTAS3D;
+  const rotas = atual ? [atual] : rotasNormais3();
   const f = C3.cb.f;
   for (const r of rotas) {
     for (const [c, d0, d1, fase] of trechosRota3(r)) {
@@ -1092,6 +1135,9 @@ function posViva3(r, i, k) {
 
 // A cancela abre quando o pacote autorizado para nela e fecha depois que ele passa.
 function cancelaAberta3() {
+  const ef = efeito3();
+  if (ef === "intruso" || ef === "auditoria") return true;
+  if (ef === "fechada") return false;
   const P = C3.guia, rota = rotaAtual3();
   if (rota && P) {
     const k = rota.etapas.findIndex((e) => e.cancela);
@@ -1099,7 +1145,7 @@ function cancelaAberta3() {
     return (P.etapa === k && P.estado === "parado" && P.espera < PAUSA3 - 1.2) || (P.etapa === k + 1 && P.d - rota.caminho.paradasD[k] < 2.5);
   }
   if (C3.percurso !== "viva") return false;
-  return ROTAS3D.some((r, i) => {
+  return rotasNormais3().some((r, i) => {
     const k = r.etapas.findIndex((e) => e.cancela);
     return k >= 0 && [0, 1].some((j) => Math.abs(posViva3(r, i, j) - r.caminho.paradasD[k]) < 2.2);
   });
@@ -1149,16 +1195,19 @@ function engenharia3(lista, juntar) {
       lista.push({ z: q[2], s: (ctx) => { ctx.fillStyle = `rgba(238,238,234,${0.7 * (1 - f)})`; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, Math.PI * 2); ctx.fill(); } });
     }
   });
-  // Luz no alto da torre
-  brilho3(lista, [TORRE3D[0], 9.45, TORRE3D[1]], 0.55, "235,70,55", 0.3 + 0.7 * Math.abs(Math.sin(t * 2)));
+  // Luz no alto da torre (no alarme, pisca rápido e forte)
+  const ef = efeito3(), alarme = ef === "alarme" || ef === "auditoria";
+  brilho3(lista, [TORRE3D[0], 9.45, TORRE3D[1]], alarme ? 1.5 : 0.55, "235,70,55", alarme ? 0.45 + 0.55 * Math.abs(Math.sin(t * 7)) : 0.3 + 0.7 * Math.abs(Math.sin(t * 2)));
 
   if (C3.dentro === "torre") {
-    // DAG: cada nível de tarefas acende quando o anterior termina (verde = feito, amarelo = rodando)
-    const [tx, tz] = TORRE3D, agora = Math.floor((t * 0.9) % 6);
+    // DAG: cada nível de tarefas acende quando o anterior termina (verde = feito, amarelo = rodando).
+    // No alarme, a limpeza (nível 1) fica vermelha e o resto espera.
+    const [tx, tz] = TORRE3D, agora = alarme ? 1 : Math.floor((t * 0.9) % 6);
     DAG3D.nos.forEach(([nx, nz], i) => {
-      const n = DAG3D.nivel[i], cor = n < agora ? "#3fbf7f" : n === agora ? "#f2c037" : "#8a949c";
+      const n = DAG3D.nivel[i];
+      const cor = alarme && n === 1 ? (Math.sin(t * 7) > 0 ? "#e0533f" : "#7a2a20") : n < agora ? "#3fbf7f" : n === agora ? "#f2c037" : "#8a949c";
       juntar(caixa3(tx + nx - 0.08, 6.86, tz + nz - 0.08, tx + nx + 0.08, 7.0, tz + nz + 0.08, cor, { brilho: n <= agora ? 0.25 : 0 }));
-      if (n === agora) brilho3(lista, [tx + nx, 7.05, tz + nz], 0.35, "242,192,55", 0.6 + 0.4 * Math.sin(t * 8));
+      if (n === agora) brilho3(lista, [tx + nx, 7.05, tz + nz], 0.35, alarme ? "235,70,55" : "242,192,55", 0.6 + 0.4 * Math.sin(t * 8));
     });
   } else if (C3.dentro === "banco") {
     // Uma linha nova piscando na tabela e o papel do diário saindo da impressora rumo ao cano
@@ -1190,6 +1239,59 @@ function interior3(lista, g, piso) {
     camadas.push(prep(nv.solido, false), prep(nv.casca, true), prep(nv.dentro.filter((f) => f.piso), false, false), prep(nv.dentro.filter((f) => !f.piso), false));
   }
   lista.push({ z: paraCamera3(g.centro)[2] + g.raio, s: (ctx) => { for (const c of camadas) for (const it of c) pintar3(ctx, it); } });
+}
+
+// "E se der errado?": o que muda na maquete em cada etapa das simulações de falha.
+const CORES_INTRUSO3 = { roupa: "#4a4f57", calca: "#2b2e33", pele: "#c9a27e", cabelo: "#1d1f22" };
+// Reprocessamento: os arquivos originais saem do lago e passam de novo pela esteira até o supermercado.
+const REPROC3 = trajeto3(-13.6, 0.5, -3).ate(-10.3, 1.5, -2.8).ate(-3.1, 1.5, -7.4).ate(-1.4, 1.3, -5.6).ate(0, 1.2, -5.3).ate(0, 1.3, -7.6).fim();
+// O intruso vem de fora, passa pela cancela aberta e chega ao cruzamento, onde estão os dados.
+const INTRUSO3 = { de: [13.2, 6.82], ate: [6.9, 5.66], fora: [10.9, 6.4] };
+
+function iconeSemSinal3(lista, p) {
+  const q = projetar3(p);
+  if (!q) return;
+  const r = Math.max(9, (C3.cb.f * 0.5) / q[2]);
+  lista.push({ z: q[2] - 1, s: (ctx) => {
+    ctx.save();
+    ctx.translate(q[0], q[1]);
+    ctx.fillStyle = "#c8463a"; ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(1.5, r * 0.12);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Ondas do sinal de internet, cortadas por uma barra
+    ctx.lineCap = "round";
+    for (const k of [0.25, 0.48, 0.7]) { ctx.beginPath(); ctx.arc(0, r * 0.42, r * k, -Math.PI * 0.78, -Math.PI * 0.22); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-r * 0.55, -r * 0.55); ctx.lineTo(r * 0.55, r * 0.55); ctx.stroke();
+    ctx.restore();
+  } });
+}
+
+function efeitos3(lista, juntar) {
+  const ef = efeito3(), t = C3.t, piscar = 0.5 + 0.5 * Math.sin(t * 7);
+  // A luz da câmera da cancela: acesa sempre; na auditoria, pisca forte
+  brilho3(lista, [9.18, 2.15, 4.6], ef === "auditoria" ? 0.7 : 0.2, "235,70,55", ef === "auditoria" ? piscar : 0.6);
+  if (!ef) return;
+  const rota = rotaAtual3(), P = C3.guia;
+  if (ef === "sem-sinal" || ef === "dobro") {
+    // A cópia reenviada anda grudada no pacote original
+    const p = pontoEm3(rota.caminho, P.d);
+    pacote3(lista, "copia", [p[0] + 0.75, p[1] + 0.3, p[2] - 0.45], rota.cor, 0.3);
+  }
+  if (ef === "sem-sinal" && Math.sin(t * 4) > -0.4) iconeSemSinal3(lista, [-23, 2.2, 5.6]);
+  if (ef === "regra") brilho3(lista, [0, 3.4, -8], 3.4, "224,83,63", 0.3 + 0.35 * piscar);
+  if (ef === "corrigido") brilho3(lista, [0, 3.4, -8], 3.4, "63,191,127", 0.6);
+  if (ef === "reprocessar") {
+    for (let i = 0; i < 6; i++) pacote3(lista, "re" + i, pontoEm3(REPROC3, ((t * 0.3 + i / 6) % 1) * REPROC3.total), "#d9a531", 0.24);
+  }
+  if (ef === "intruso" || ef === "auditoria" || ef === "fechada") {
+    const { de, ate, fora } = INTRUSO3, ang = Math.atan2(-(ate[0] - de[0]), ate[1] - de[1]);
+    const s = 0.85 * Math.max(1, C3.cam.dist / 28);
+    let x, z, a = ang, passo = 0;
+    if (ef === "intruso") { const k = (t * 0.16) % 1; x = de[0] + (ate[0] - de[0]) * k; z = de[1] + (ate[1] - de[1]) * k; passo = t * 9; }
+    else if (ef === "auditoria") { [x, z] = ate; brilho3(lista, [x, 1, z], 1.3, "235,70,55", 0.35 + 0.4 * piscar); }
+    else { [x, z] = fora; a = ang + Math.PI; }
+    juntar(figura3(x, z, a, s, CORES_INTRUSO3, passo));
+    if (ef === "fechada") brilho3(lista, [8.8, 1, 6], 1.4, "63,191,127", 0.55);
+  }
 }
 
 function dinamicos3(lista) {
@@ -1224,11 +1326,13 @@ function dinamicos3(lista) {
     juntar(caixa3(-0.3, 0, -0.22, 0.3, 0.32, 0.22, "#f4e2b8", { topo: "#e5c97f", map: (p) => rotaY3(x, z, f + t * 0.15)([p[0], p[1] + y, p[2]]) }));
   });
 
-  // Fichas na esteira: as vermelhas (cópias e estorno) são desviadas para a caixa de descarte
+  // Fichas na esteira: as vermelhas (cópias e estorno) são desviadas para a caixa de descarte.
+  // A esteira tem relógio próprio: quando trava, as fichas param onde estão.
   const { mapa, L } = C3.esteira;
-  let alarme = false;
+  const ef = efeito3(), travada = ef === "esteira-parada" || ef === "alarme";
+  let alarme = travada && Math.sin(t * 7) > 0;
   for (let i = 0; i < 7; i++) {
-    const s = (t * 0.11 + i / 7) % 1, rejeita = i % 3 === 1;
+    const s = (C3.tEst * 0.11 + i / 7) % 1, rejeita = i % 3 === 1;
     let lz = 0, dy = 0;
     if (rejeita && s > 0.52) {
       const k = Math.min(1, (s - 0.52) / 0.07);
@@ -1236,11 +1340,11 @@ function dinamicos3(lista) {
       dy = k >= 1 ? -Math.min(0.5, (s - 0.59) * 8) : 0;
       if (s > 0.66) continue;
     }
-    if (rejeita && s > 0.46 && s < 0.56) alarme = true;
+    if (rejeita && s > 0.46 && s < 0.56 && !travada) alarme = true;
     const lx = -L / 2 + 0.3 + s * (L - 0.6);
     juntar(caixa3(lx - 0.22, 0.7 + dy, lz - 0.2, lx + 0.22, 1.1 + dy, lz + 0.2, rejeita ? "#d0533f" : "#f2e6c9", { map: mapa, topo: rejeita ? "#e0715e" : "#fbf3df" }));
   }
-  brilho3(lista, mapa([0, 2.35, 0]), 0.55, alarme ? "235,80,60" : "80,200,140", 0.9);
+  brilho3(lista, mapa([0, 2.35, 0]), travada ? 0.9 : 0.55, alarme ? "235,80,60" : travada ? "120,40,30" : "80,200,140", 0.9);
 
   // Cancela: sobe quando o produto de dados autorizado passa
   const { d, perp, a } = CANCELA3D, ang = C3.braco;
@@ -1278,8 +1382,9 @@ function dinamicos3(lista) {
     if (C3.dentro === "usina" && parado) USINA3D.workers.forEach((x, i) => pacote3(lista, "w" + i, [x, 1.65, -18.1], rota.cor, 0.2));
     desenharAlternativa3(lista);
   } else if (C3.percurso === "viva") {
-    ROTAS3D.forEach((r, i) => { for (let k = 0; k < 2; k++) pacote3(lista, r.id + k, pontoEm3(r.caminho, posViva3(r, i, k)), r.cor); });
+    rotasNormais3().forEach((r, i) => { for (let k = 0; k < 2; k++) pacote3(lista, r.id + k, pontoEm3(r.caminho, posViva3(r, i, k)), r.cor); });
   }
+  efeitos3(lista, juntar);
 
   // A Marina acompanha o percurso escolhido
   if (C3.marina) {
@@ -1363,16 +1468,23 @@ function desenharRotulos3(ctx) {
   const grupo = e?.lugar;
   // Na visão de uma nuvem, a segunda linha mostra o serviço equivalente no lugar do conceito.
   const nv = VISOES3D.indexOf(C3.visao) - 1;
+  // No desafio, só os nomes dos lugares (são as respostas); depois de responder, o certo fica verde e o errado, vermelho.
+  const D = C3.percurso === "desafio" ? C3.desafio : null;
+  const certo = D && !D.fim && D.resposta ? textos3D.desafio[D.ordem[D.i]].lugar : null;
+  const corDesafio = (id) => (certo ? (id === certo ? "#2f8f5b" : id === D.resposta ? "#b8392b" : undefined) : undefined);
   const itens = [
-    ...LUGARES3D.map((l) => ({ ...l, grande: true, destaque: l.id === grupo,
+    ...LUGARES3D.map((l) => ({ ...l, grande: true, destaque: l.id === grupo, cor: corDesafio(l.id),
       ...(nv >= 0 && l.nuvens ? { sub: l.nuvens[nv], subCor: COR_NUVEM3[C3.visao] } : {}) })),
-    ...DETALHES3D.filter((d) => (d.dentro ? C3.dentro === d.dentro && (d.andar === undefined || d.andar === (e.piso || 0))
+    ...(D ? [] : DETALHES3D.filter((d) => (d.dentro ? C3.dentro === d.dentro && (d.andar === undefined || d.andar === (e.piso || 0))
       : (d.grupo === grupo || C3.cam.dist < 23) && !(C3.dentro === d.grupo && e.piso !== undefined && d.p[1] > e.piso + 2.2)))
-      .map((d) => ({ ...d, grande: false }))
+      .map((d) => ({ ...d, grande: false })))
   ];
+  // O painel da barraca: 12 antes de resolver, 9 depois; nas falhas, mostra o que a falha causa.
+  const ef = efeito3();
+  const painel = ef === "sem-sinal" || ef === "dobro" ? 0 : ef === "atrasado" ? 2 : ef === "idempotente" ? 1 : C3.resolvido ? 1 : 0;
   const feira = itens.find((l) => l.id === "feira");
-  feira.sub = textos3D.painelFeira[C3.resolvido ? 1 : 0];
-  feira.subCor = C3.resolvido ? "#9ff0c8" : "#ffc2b3";
+  feira.sub = textos3D.painelFeira[painel];
+  feira.subCor = ["#ffc2b3", "#9ff0c8", "#ffe39a"][painel];
   const projetados = itens.map((l) => ({ l, q: projetar3(l.p) })).filter((x) => x.q).sort((a, b) => b.q[2] - a.q[2]);
   const fonte = 'system-ui, -apple-system, "Segoe UI", sans-serif';
   for (const { l, q } of projetados) {
@@ -1405,7 +1517,7 @@ function desenharRotulos3(ctx) {
       ctx.fillStyle = l.subCor || (l.destaque ? "#ffe2c9" : "#ffe39a");
       ctx.fillText(l.sub, q[0], y + 26);
     }
-    if (l.termo) C3.rotulos.push({ x, y, w, h, termo: l.termo });
+    if (l.termo) C3.rotulos.push({ x, y, w, h, termo: l.termo, lugar: l.grande ? l.id : null });
   }
 }
 
@@ -1430,6 +1542,9 @@ function logica3(dtReal) {
   const dt = dtReal * C3.vel;
   if (C3.tocando) {
     C3.t += dt;
+    // A esteira só anda quando não está travada; no reprocessamento, corre mais rápido.
+    const ef = efeito3();
+    if (ef !== "esteira-parada" && ef !== "alarme") C3.tEst += dt * (ef === "reprocessar" ? 2.5 : 1);
     for (const g of C3.chuva) {
       g.y -= g.v * dt;
       if (g.y < 0.1) {
@@ -1472,6 +1587,11 @@ function logica3(dtReal) {
     const ondeEsta = pontoEm3(rota.caminho, P.d);
     C3.desejo.alvo = P.estado === "andando" ? V3.lerp(e.foco, ondeEsta, 0.55) : e.foco;
     C3.desejo.dist = e.dist;
+  } else if (C3.percurso === "desafio" && C3.desafio?.foco) {
+    // Depois de responder, a câmera vai até o lugar certo
+    const [x, y, z] = C3.desafio.foco;
+    C3.desejo.alvo = [x, Math.max(0, y - 2.5), z];
+    C3.desejo.dist = 28;
   } else {
     C3.desejo.alvo = [1, 0, 1.5];
     C3.desejo.dist = 60;
@@ -1540,8 +1660,9 @@ function botoesRotas3(lista) {
 }
 
 function renderCidade3D() {
-  const principais = ROTAS3D.filter((r) => r.grupo !== "mais" && (!r.familia || r.id === r.familia)).map((r) => [r.id, r.nome, r.cor]);
+  const principais = ROTAS3D.filter((r) => !r.grupo && (!r.familia || r.id === r.familia)).map((r) => [r.id, r.nome, r.cor]);
   const mais = ROTAS3D.filter((r) => r.grupo === "mais").map((r) => [r.id, r.nome, r.cor]);
+  const falhas = ROTAS3D.filter((r) => r.grupo === "falha").map((r) => [r.id, r.nome, r.cor]);
   return `<section class="c3d">
     <div class="section-lead c3d-lead"><div class="eyebrow">${icon("cube")} ${t("Cidade em 3D")}</div>
       <h1 tabindex="-1">${t("O caminho dos dados, em 3D")}<span class="title-dot">.</span></h1>
@@ -1572,7 +1693,10 @@ function renderCidade3D() {
         <h2>${t("Escolha um percurso")}</h2>
         <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoesRotas3(principais)}</div>
         ${mais.length ? `<h2 class="c3d-h3">${t("Mais caminhos")}</h2><div class="c3d-percursos" role="group" aria-label="${t("Mais caminhos")}">${botoesRotas3(mais)}</div>` : ""}
-        <div class="c3d-percursos c3d-extra" role="group" aria-label="${t("Ver tudo junto")}">${botoesRotas3([["viva", t("Cidade viva"), "#163c32"]])}</div>
+        <h2 class="c3d-h3">${t("E se der errado?")}</h2>
+        <div class="c3d-percursos" role="group" aria-label="${t("E se der errado?")}">${botoesRotas3(falhas)}</div>
+        <h2 class="c3d-h3">${t("Ver tudo e praticar")}</h2>
+        <div class="c3d-percursos" role="group" aria-label="${t("Ver tudo e praticar")}">${botoesRotas3([["viva", t("Cidade viva"), "#163c32"], ["desafio", t("Desafio na maquete"), "#d9a531"]])}</div>
         <div id="c3d-etapas" aria-live="polite"></div>
       </aside>
     </div>
@@ -1585,7 +1709,7 @@ function classeFase3(fase) {
 }
 
 function nomeFase3(fase) {
-  return { entrada: t("Entrada"), processamento: t("Processamento"), saida: t("Saída") }[fase];
+  return { entrada: t("Entrada"), processamento: t("Processamento"), saida: t("Saída"), problema: t("Problema"), sintoma: t("Sintoma"), solucao: t("Solução") }[fase];
 }
 
 // Quadro da nuvem escolhida (na visão "Cidade", mostra a Microsoft, como no resto do site).
@@ -1596,7 +1720,103 @@ function quadroNuvem3(et) {
 }
 
 function legendaFases3() {
-  return C3.fluxos ? `<span class="c3d-fases">${["entrada", "processamento", "saida"].map((f) => `<i style="--c:rgb(${COR_FASE3[f]})"></i>${nomeFase3(f)}`).join(" ")}</span>` : "";
+  const fases = rotaAtual3()?.grupo === "falha" ? ["problema", "sintoma", "solucao"] : ["entrada", "processamento", "saida"];
+  return C3.fluxos ? `<span class="c3d-fases">${fases.map((f) => `<i style="--c:rgb(${COR_FASE3[f]})"></i>${nomeFase3(f)}`).join(" ")}</span>` : "";
+}
+
+// ---------- Desafio na maquete ----------
+// Perguntas sorteadas, respondidas tocando no lugar certo da maquete (ou nos botões do painel).
+// O jogo em andamento e o recorde ficam salvos no navegador.
+const DESAFIO3 = "cidade-dos-dados-3d-desafio";
+const TOTAL_DESAFIO3 = 10;
+
+function embaralhar3(a) {
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+function opcoesDesafio3(k) {
+  const certo = textos3D.desafio[k].lugar;
+  return embaralhar3([certo, ...embaralhar3(LUGARES3D.map((l) => l.id).filter((id) => id !== certo)).slice(0, 3)]);
+}
+
+function novoDesafio3() {
+  const ordem = embaralhar3(textos3D.desafio.map((_, i) => i)).slice(0, TOTAL_DESAFIO3);
+  C3.desafio = { ordem, i: 0, acertos: 0, resposta: null, opcoes: opcoesDesafio3(ordem[0]), melhor: C3.desafio?.melhor || 0, fim: false, foco: null };
+  salvarDesafio3();
+}
+
+function lerDesafio3() {
+  try {
+    const d = JSON.parse(localStorage.getItem(DESAFIO3) || "null");
+    const ids = LUGARES3D.map((l) => l.id);
+    if (d && Array.isArray(d.ordem) && d.ordem.length && d.ordem.every((k) => textos3D.desafio[k]) && d.i < d.ordem.length && d.opcoes?.every((id) => ids.includes(id))) C3.desafio = { ...d, foco: null };
+  } catch { /* sem jogo salvo */ }
+}
+
+function salvarDesafio3() {
+  try { const { foco, ...d } = C3.desafio; localStorage.setItem(DESAFIO3, JSON.stringify(d)); } catch { /* navegador sem armazenamento */ }
+}
+
+function responderDesafio3(id) {
+  const D = C3.desafio;
+  if (!D || D.fim || D.resposta) return;
+  const q = textos3D.desafio[D.ordem[D.i]];
+  D.resposta = id;
+  if (id === q.lugar) D.acertos++;
+  D.foco = LUGARES3D.find((l) => l.id === q.lugar).p;
+  salvarDesafio3();
+  atualizarPainel3D();
+  document.getElementById("c3d-retorno")?.focus({ preventScroll: true });
+  C3.sujo = true;
+}
+
+function proximaDesafio3() {
+  const D = C3.desafio;
+  if (!D) return;
+  if (D.i >= D.ordem.length - 1) { D.fim = true; D.melhor = Math.max(D.melhor || 0, D.acertos); }
+  else { D.i++; D.resposta = null; D.opcoes = opcoesDesafio3(D.ordem[D.i]); }
+  D.foco = null;
+  salvarDesafio3();
+  atualizarPainel3D();
+  document.querySelector(".c3d-pergunta, .c3d-desafio h3")?.focus({ preventScroll: true });
+  C3.sujo = true;
+}
+
+const estrelas3 = (n, total) => (n >= total * 0.9 ? 3 : n >= total * 0.7 ? 2 : n >= total * 0.5 ? 1 : 0);
+
+function htmlEstrelas3(n) {
+  return `<span class="c3d-estrelas" role="img" aria-label="${t("{n} de 3 estrelas", { n })}">${[0, 1, 2].map((i) => `<i class="${i < n ? "on" : ""}" aria-hidden="true">★</i>`).join("")}</span>`;
+}
+
+function painelDesafio3(caixa, legenda) {
+  const D = C3.desafio, total = D.ordem.length;
+  const nomeL = (id) => LUGARES3D.find((l) => l.id === id).nome;
+  if (D.fim) {
+    const n = estrelas3(D.acertos, total);
+    const msg = [t("Que tal fazer os percursos primeiro e tentar de novo depois?"), t("Bom começo! Faça os percursos e tente de novo."), t("Muito bom! Reveja os lugares que errou."), t("Excelente! Você já conhece a cidade de cor.")][n];
+    caixa.innerHTML = `<div class="c3d-desafio c3d-fim">
+      <h3 tabindex="-1">${t("Desafio na maquete")}</h3>
+      ${htmlEstrelas3(n)}
+      <p class="c3d-placar">${t("Você acertou {n} de {total}.", { n: D.acertos, total })}</p>
+      <p>${msg}</p>
+      <p class="c3d-recorde">${t("Seu recorde: {n} de {total}.", { n: D.melhor, total })}</p>
+      <div class="c3d-nav"><button type="button" class="button primary" data-c3="desafio-novo">${t("Jogar de novo")} ${icon("arrow")}</button></div></div>`;
+    if (legenda) legenda.innerHTML = `<b>${t("Desafio na maquete")}</b> · ${t("Você acertou {n} de {total}.", { n: D.acertos, total })}`;
+    return;
+  }
+  const q = textos3D.desafio[D.ordem[D.i]], acertou = D.resposta === q.lugar;
+  const classe = (id) => (D.resposta ? (id === q.lugar ? "certa" : id === D.resposta ? "errada" : "") : "");
+  caixa.innerHTML = `<div class="c3d-desafio">
+    <div class="c3d-desafio-topo"><span>${t("Pergunta {n} de {total}", { n: D.i + 1, total })}</span><span>${t("Acertos: {n}", { n: D.acertos })}</span></div>
+    <div class="c3d-progresso" aria-hidden="true"><i style="width:${((D.i + (D.resposta ? 1 : 0)) / total) * 100}%"></i></div>
+    <p class="c3d-pergunta" tabindex="-1">${q.pergunta}</p>
+    <p class="c3d-var-nota">${t("Toque no lugar certo na maquete ou escolha abaixo.")}</p>
+    <div class="c3d-opcoes" role="group" aria-label="${t("Respostas")}">${D.opcoes.map((id) => `<button type="button" data-c3-resposta="${id}" class="${classe(id)}" ${D.resposta ? "disabled" : ""}>${nomeL(id)}</button>`).join("")}</div>
+    ${D.resposta ? `<div class="c3d-retorno ${acertou ? "certo" : "errado"}" id="c3d-retorno" tabindex="-1"><strong>${acertou ? t("Certo!") : t("Quase! A resposta é: {lugar}.", { lugar: nomeL(q.lugar) })}</strong> ${comGlossario(q.porque)}</div>
+    <div class="c3d-nav"><button type="button" class="button primary" data-c3="desafio-proxima">${D.i >= total - 1 ? t("Ver resultado") : t("Próxima pergunta")} ${icon("arrow")}</button></div>` : ""}
+  </div>`;
+  if (legenda) legenda.innerHTML = `<b>${t("Desafio na maquete")}</b> · ${t("Pergunta {n} de {total}", { n: D.i + 1, total })}`;
 }
 
 function atualizarPainel3D() {
@@ -1606,9 +1826,10 @@ function atualizarPainel3D() {
   const marcado = rota?.familia || C3.percurso;
   document.querySelectorAll("[data-c3-percurso]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c3Percurso === marcado)));
   const legenda = document.getElementById("c3d-legenda");
+  if (C3.percurso === "desafio" && C3.desafio) { painelDesafio3(caixa, legenda); return; }
   if (!rota) {
     caixa.innerHTML = `<div class="c3d-viva"><p><strong>${t("Cidade viva")}:</strong> ${t("todos os percursos rodando ao mesmo tempo, como numa empresa de verdade.")}</p>
-      <ul>${ROTAS3D.map((r) => `<li style="--cor:${r.cor}"><i aria-hidden="true"></i><span><strong>${r.nome}${r.variante ? ` (${r.variante})` : ""}.</strong> ${r.sub}</span></li>`).join("")}</ul>
+      <ul>${rotasNormais3().map((r) => `<li style="--cor:${r.cor}"><i aria-hidden="true"></i><span><strong>${r.nome}${r.variante ? ` (${r.variante})` : ""}.</strong> ${r.sub}</span></li>`).join("")}</ul>
       <p>${t("Escolha um percurso acima para acompanhar passo a passo.")}</p></div>`;
     if (legenda) legenda.innerHTML = `<b>${t("Cidade viva")}</b> · ${t("todos os percursos ao mesmo tempo")}${legendaFases3()}`;
     return;
@@ -1666,7 +1887,8 @@ function iniciarCidade3D() {
   C3.cam = { yaw: -1.25, pitch: 1.05, dist: 82, alvo: [0, 0, 1] };
   C3.desejo.pitch = CAMERAS3D[C3.camModo].pitch;
   C3.zoom = 1;
-  if (C3.percurso !== "viva") irParaEtapa3(0);
+  if (C3.percurso === "desafio" && !C3.desafio) { lerDesafio3(); if (!C3.desafio) novoDesafio3(); }
+  if (rotaAtual3()) irParaEtapa3(0);
   else atualizarPainel3D();
   ajustarTamanho3();
   C3.ro = new ResizeObserver(ajustarTamanho3);
@@ -1721,7 +1943,9 @@ function iniciarCidade3D() {
     if (ponteiros.size === 0 && arrasto) {
       if (!arrasto.moveu && e.type === "pointerup") {
         const alvo = tocarRotulo(e);
-        if (alvo) abrirTermo(alvo.termo);
+        // No desafio, tocar no nome de um lugar é responder; fora dele, abre o conceito.
+        if (alvo && C3.percurso === "desafio" && C3.desafio && !C3.desafio.fim) { if (alvo.lugar) responderDesafio3(alvo.lugar); }
+        else if (alvo) abrirTermo(alvo.termo);
       }
       arrasto = null;
       canvas.style.cursor = "grab";
@@ -1767,7 +1991,12 @@ document.addEventListener("click", (event) => {
     C3.percurso = r?.familia ? C3.variantes[r.familia] || r.id : d.c3Percurso;
     C3.rastros.clear();
     C3.marina = null;
-    if (C3.percurso === "viva") { C3.guia = null; atualizarPainel3D(); }
+    if (C3.percurso === "desafio") {
+      C3.guia = null;
+      if (!C3.desafio) { lerDesafio3(); if (!C3.desafio) novoDesafio3(); }
+      C3.desafio.foco = null;
+      atualizarPainel3D();
+    } else if (C3.percurso === "viva") { C3.guia = null; atualizarPainel3D(); }
     else irParaEtapa3(0);
   } else if (d.c3Visao) {
     C3.visao = d.c3Visao;
@@ -1787,6 +2016,15 @@ document.addEventListener("click", (event) => {
     document.querySelector(`[data-c3-variante="${r.id}"]`)?.focus();
   } else if (d.c3Etapa) {
     irParaEtapa3(Number(d.c3Etapa));
+  } else if (d.c3Resposta) {
+    responderDesafio3(d.c3Resposta);
+  } else if (d.c3 === "desafio-proxima") {
+    proximaDesafio3();
+  } else if (d.c3 === "desafio-novo") {
+    novoDesafio3();
+    atualizarPainel3D();
+    document.querySelector(".c3d-pergunta")?.focus({ preventScroll: true });
+    C3.sujo = true;
   } else if (d.c3) {
     const rota = ROTAS3D.find((r) => r.id === C3.percurso);
     const acao = d.c3;

@@ -70,10 +70,11 @@ const textos3D = {
     "Garagem Dev",
     "Garagem Teste",
     "Trilhos · partições",
-    "Cano · espelhamento"
+    "Cano · espelhamento",
+    "Câmera · auditoria"
   ],
-  // Texto que aparece sobre a barraca, antes e depois de resolver o mistério.
-  painelFeira: ["painel: 12 pedidos?", "painel: 9 pedidos ✓"],
+  // Texto que aparece sobre a barraca: antes e depois de resolver o mistério, e quando os dados estão atrasados.
+  painelFeira: ["painel: 12 pedidos?", "painel: 9 pedidos ✓", "painel: dados de ontem ⚠"],
   rotas: {
     lote: {
       nome: "Lote do caixa",
@@ -440,6 +441,147 @@ const textos3D = {
           aws: "Implantação na conta de produção, acompanhada no Amazon CloudWatch.",
           fala: "Mudança na produção, e a torre de olho em tudo." }
       ]
+    },
+    "falha-reenvio": {
+      nome: "A internet caiu",
+      sub: "O caixa reenviou o arquivo e algumas vendas chegaram duas vezes. Veja o estrago no painel e a regra que impede a conta em dobro.",
+      etapas: [
+        { titulo: "A internet cai no meio do envio", onde: "Barraca da Dona Lu · origem",
+          cidade: "No meio da manhã, a internet da barraca cai bem quando o caixa está enviando as fichas. Sem saber se o envio terminou, o caixa faz o que qualquer um faria: manda de novo. Só que parte das fichas já tinha chegado. Agora algumas vendas viajam pela cidade em dobro, idênticas, como uma carta enviada duas vezes.",
+          dados: "Falhas de rede são comuns, e os sistemas costumam reenviar quando não recebem a confirmação. O resultado são duplicatas: o mesmo registro chegando mais de uma vez. Isso não é raro; é algo que todo pipeline precisa esperar e tratar.",
+          ms: "O pipeline do Data Factory tem novas tentativas (retry) configuradas, e um reenvio pode trazer o mesmo arquivo duas vezes.",
+          gcp: "O Pub/Sub entrega cada mensagem pelo menos uma vez: repetições podem acontecer e precisam ser tratadas.",
+          aws: "O Kinesis e os jobs do AWS Glue podem reprocessar registros depois de uma falha: repetições precisam ser tratadas.",
+          fala: "Caiu a internet e o caixa mandou de novo: agora tem cópia!" },
+        { titulo: "O painel conta em dobro", onde: "Painel da Dona Lu · conciliação",
+          cidade: "O painel lê as fichas cruas, sem conferência, e mostra 12 pedidos. O Financeiro, que olha o extrato do banco, conta 9. Ninguém mentiu: o painel somou as cópias. É assim que nasce o mistério dos 12 pedidos.",
+          dados: "Quando um número não bate entre dois lugares, a conciliação (comparar com outra fonte confiável, como o extrato) revela o problema. Duplicatas inflam totais, contagens e médias, e as decisões tomadas com esses números também saem erradas.",
+          ms: "Uma consulta no endpoint SQL comparando o total do painel com o extrato do Financeiro.",
+          gcp: "Uma consulta no BigQuery comparando o total do painel com o extrato do Financeiro.",
+          aws: "Uma consulta no Amazon Athena comparando o total do painel com o extrato do Financeiro.",
+          fala: "12 no painel, 9 no extrato: alguém contou em dobro." },
+        { titulo: "A carga que não conta em dobro", onde: "Esteira · idempotência",
+          cidade: "A esteira ganha uma regra simples: cada ficha tem um número de pedido, e o arco de inspeção anota todos os números que já passaram. Se chega uma ficha com um número já visto, ela vai para a caixa de descarte. O caixa pode reenviar quantas vezes quiser: o resultado é sempre o mesmo, 9 pedidos.",
+          dados: "Isso é idempotência: rodar a mesma carga uma ou várias vezes dá o mesmo resultado. Na prática, usa-se uma chave única (o id_pedido) e um MERGE, que atualiza o que já existe e só insere o que é novo, em vez de acrescentar tudo de novo. Assim, reenvios e novas tentativas deixam de ser perigosos.",
+          ms: "MERGE pelo id_pedido numa tabela Delta, num notebook ou no Warehouse do Fabric.",
+          gcp: "MERGE pelo id_pedido no BigQuery.",
+          aws: "MERGE pelo id_pedido numa tabela Iceberg (Athena ou Glue) ou no Amazon Redshift.",
+          fala: "Número de pedido repetido não entra: o painel volta para 9." }
+      ]
+    },
+    "falha-esteira": {
+      nome: "A esteira travou",
+      sub: "Às 13h05 a esteira para no meio da carga. Quem percebe? Quem é avisado? E o que o painel mostra enquanto isso?",
+      etapas: [
+        { titulo: "A esteira trava às 13h05", onde: "Esteira · ETL",
+          cidade: "No meio da carga, a esteira para: chegou uma ficha com a data escrita num formato que ninguém esperava, e a máquina não sabe o que fazer com ela. As fichas ficam paradas onde estavam, a luz do arco fica vermelha e o supermercado não recebe nada novo.",
+          dados: "Pipelines falham por muitos motivos: um arquivo fora do padrão, uma senha que venceu, um servidor fora do ar, falta de memória. A falha em si é normal. O perigo é ninguém perceber e, no dia seguinte, as pessoas decidirem com números velhos achando que são de hoje.",
+          ms: "Uma atividade do pipeline do Data Factory falha e fica marcada em vermelho no monitoramento.",
+          gcp: "Uma tarefa do DAG no Cloud Composer falha e fica marcada em vermelho.",
+          aws: "Um passo do AWS Step Functions (ou do MWAA) falha e fica marcado em vermelho.",
+          fala: "A esteira travou no meio da carga!" },
+        { titulo: "A torre percebe e avisa", onde: "Torre de controle · monitoramento",
+          cidade: "Na torre, a tarefa de limpeza fica vermelha no mapa e as seguintes nem começam, para não espalhar dado pela metade. A sirene toca: a torre tenta de novo duas vezes, sozinha, e, como não resolve, chama a pessoa de plantão pelo celular, com o nome da tarefa e o motivo do erro.",
+          dados: "É a observabilidade: métricas, registros (logs) e alertas que mostram o que está acontecendo nos pipelines. Uma boa prática é ter novas tentativas automáticas para falhas passageiras e um alerta claro para quem pode resolver. Quem recebe o alerta não deveria precisar adivinhar o que quebrou.",
+          ms: "Alertas do Activator ou do Azure Monitor, avisando por e-mail ou pelo Teams quando o pipeline falha.",
+          gcp: "Alertas do Cloud Monitoring sobre o Cloud Composer, avisando por e-mail ou mensagem.",
+          aws: "Alarmes do Amazon CloudWatch com avisos pelo Amazon SNS quando o fluxo falha.",
+          fala: "A torre tentou de novo, não deu, e chamou quem está de plantão." },
+        { titulo: "Melhor atrasado do que errado", onde: "Painel da Dona Lu · SLA",
+          cidade: "O painel não finge que está tudo bem: mostra um aviso amarelo dizendo que os números são de ontem. A Dona Lu sabe que não deve decidir nada com eles por enquanto. Enquanto isso, a pessoa de plantão corrige a ficha estranha, a torre roda a carga de novo e, às 13h40, o painel volta a ficar em dia.",
+          dados: "O SLA é a promessa de quando o dado fica pronto, por exemplo: “todo dia até as 14h”. O frescor (freshness) mostra quando o dado foi atualizado pela última vez. Mostrar no painel a data da última atualização, e avisar quando ela está atrasada, evita que alguém decida com números velhos sem saber.",
+          ms: "A data da última atualização no relatório do Power BI e um alerta quando ela passa do horário combinado.",
+          gcp: "A data da última atualização no painel do Looker e um alerta do Cloud Monitoring quando ela atrasa.",
+          aws: "A data da última atualização no painel do QuickSight e um alarme do CloudWatch quando ela atrasa.",
+          fala: "Painel avisando: dados de ontem. Melhor atrasado do que errado." }
+      ]
+    },
+    "falha-regra": {
+      nome: "A regra mudou",
+      sub: "O Financeiro muda a regra dos estornos e os meses passados ficam errados. Como o original foi guardado, dá para refazer a história.",
+      etapas: [
+        { titulo: "A regra mudou, e o passado ficou errado", onde: "Supermercado · Data Warehouse",
+          cidade: "O Financeiro avisa: a partir de agora, estorno parcial também tem que sair da conta, e isso vale para os últimos três meses. As prateleiras do supermercado foram montadas com a regra antiga. Os números de hoje vão sair certos, mas os de julho, agosto e setembro continuam errados nas prateleiras.",
+          dados: "Regras de negócio mudam o tempo todo. Quando a mudança vale para o passado, não basta corrigir a carga de amanhã: é preciso recalcular os dados antigos. Se a empresa só guardou o resultado final, já limpo, não tem como refazer a conta, porque a informação original se perdeu.",
+          ms: "Tabelas do Fabric Warehouse com os meses passados calculados pela regra antiga.",
+          gcp: "Tabelas do BigQuery com os meses passados calculados pela regra antiga.",
+          aws: "Tabelas do Amazon Redshift com os meses passados calculados pela regra antiga.",
+          fala: "A regra mudou para trás: três meses de prateleira errada!" },
+        { titulo: "O original salva o dia", onde: "Lago · reprocessamento",
+          cidade: "Como o lago guardou cada arquivo do jeito que chegou, a Marina pede para a esteira passar de novo os arquivos dos últimos três meses, agora com a regra nova. A esteira corre mais rápido do que o normal, e as fichas antigas saem do lago e seguem outra vez até o supermercado.",
+          dados: "Isso é um backfill: rodar o pipeline de novo para um período do passado, a partir dos dados brutos guardados (a camada bronze). É por isso que o original nunca se apaga. Um bom backfill roda por partes (um dia ou um mês de cada vez) e é idempotente: substitui o período inteiro, sem duplicar nada.",
+          ms: "O pipeline do Data Factory chamado com parâmetros de data, lendo os arquivos do OneLake mês a mês.",
+          gcp: "Um backfill do DAG no Cloud Composer (Airflow), lendo os arquivos do Cloud Storage dia a dia.",
+          aws: "O job do AWS Glue rodado com parâmetros de data, lendo os arquivos do Amazon S3 mês a mês.",
+          fala: "Ainda bem que o original ficou guardado: dá para refazer tudo." },
+        { titulo: "História corrigida, e todos avisados", onde: "Supermercado · reprocessado",
+          cidade: "As prateleiras dos três meses são trocadas pelas versões novas, e o supermercado volta a brilhar verde. A Marina deixa um bilhete na porta: “julho a setembro recalculados com a regra nova dos estornos”. Quem tinha um relatório antigo sabe que o número mudou, e por quê.",
+          dados: "Depois de reprocessar, é importante conferir (os totais batem com o Financeiro?), registrar a mudança e avisar quem usa os dados, porque relatórios já enviados podem mudar. A linhagem ajuda a descobrir quais painéis dependem das tabelas que foram refeitas.",
+          ms: "Tabelas do Warehouse atualizadas, com a linhagem do Fabric mostrando quais relatórios foram afetados.",
+          gcp: "Tabelas do BigQuery atualizadas, com a linhagem do Knowledge Catalog mostrando quem usa os dados.",
+          aws: "Tabelas do Redshift atualizadas, com a linhagem do SageMaker Unified Studio mostrando quem usa os dados.",
+          fala: "Três meses refeitos, conferidos e com aviso para todo mundo." }
+      ]
+    },
+    "falha-cancela": {
+      nome: "A cancela abriu para todos",
+      sub: "Uma permissão errada deixa a cancela aberta para qualquer um. A câmera grava, alguém percebe e a brecha é fechada.",
+      etapas: [
+        { titulo: "A cancela fica aberta", onde: "Cancela · permissão",
+          cidade: "Para facilitar um teste, alguém dá acesso à tabela de clientes para “todos da empresa” e esquece de desfazer. A cancela fica levantada. Um visitante sem crachá, que não tem nada a ver com vendas, passa direto e chega ao cruzamento onde estão os dados dos clientes, com nome, telefone e endereço.",
+          dados: "Permissões amplas demais são uma das causas mais comuns de vazamento de dados. Acesso para “todos”, contas compartilhadas e permissões de teste esquecidas abrem caminho para quem não deveria ver. Dado pessoal exposto também é um problema legal, por causa da LGPD.",
+          ms: "Uma permissão do workspace ou do OneLake dada a um grupo grande demais, como a empresa inteira.",
+          gcp: "Um papel do IAM no BigQuery dado a um grupo grande demais, como o domínio inteiro da empresa.",
+          aws: "Uma permissão do Lake Formation (ou uma política do S3) aberta demais.",
+          fala: "Cancela aberta para todos: alguém sem crachá passou!" },
+        { titulo: "A câmera grava quem passou", onde: "Câmera da cancela · auditoria",
+          cidade: "Ao lado da cancela há uma câmera que grava cada passagem: quem passou, a que horas e o que levou. Um alerta automático estranha o movimento: um crachá desconhecido leu todos os telefones dos clientes às 3h da manhã. A luz da câmera pisca e a torre avisa a equipe de segurança.",
+          dados: "O registro de auditoria guarda quem acessou cada dado, quando e o que fez. Ele serve para investigar depois e também para alertas na hora, como acessos fora do horário ou leituras em massa de dados pessoais. Sem auditoria, um vazamento pode passar meses sem ninguém perceber.",
+          ms: "O log de auditoria do Microsoft Purview, com alertas sobre acessos fora do comum.",
+          gcp: "Os Cloud Audit Logs do BigQuery, com alertas sobre acessos fora do comum.",
+          aws: "O AWS CloudTrail registrando os acessos, com alertas no CloudWatch ou no GuardDuty.",
+          fala: "A câmera gravou: crachá desconhecido, 3h da manhã." },
+        { titulo: "Fechar, revisar e avisar", onde: "Cancela · menor privilégio",
+          cidade: "A cancela é fechada na hora e o crachá do visitante é cancelado. Depois, a equipe revisa quem precisa mesmo de cada tabela: o Financeiro vê pagamentos, o Marketing vê campanhas, e os telefones aparecem cobertos para quase todo mundo. Como houve exposição de dados pessoais, a empresa avalia o risco e avisa quem precisa ser avisado.",
+          dados: "A resposta tem três passos: conter (tirar o acesso), corrigir (aplicar o menor privilégio, dar acesso a grupos pequenos e com prazo de validade, mascarar dados sensíveis) e comunicar. Pela LGPD, incidentes que possam trazer risco ou dano relevante devem ser comunicados à ANPD e às pessoas afetadas. Revisar as permissões de tempos em tempos evita que a cancela fique aberta de novo.",
+          ms: "Permissões revisadas no workspace e no OneLake, máscara dinâmica de dados e rótulos do Microsoft Purview.",
+          gcp: "Papéis do IAM revisados, segurança por coluna e mascaramento de dados no BigQuery.",
+          aws: "Permissões do Lake Formation revisadas, com filtros de coluna e acesso só para quem precisa.",
+          fala: "Cancela fechada: cada um vê só o que precisa." }
+      ]
     }
-  }
+  },
+  // Desafio na maquete: "lugar" é a resposta certa (o código do lugar; não traduza).
+  desafio: [
+    { lugar: "feira", pergunta: "Onde o dado nasce, no momento em que uma venda é registrada no caixa?",
+      porque: "É a origem: o sistema onde a venda acontece e o dado é criado. Tudo o que vem depois depende de como ele foi registrado ali." },
+    { lugar: "nuvem", pergunta: "Por onde os dados entram na cidade, vindos de arquivos, sistemas e eventos?",
+      porque: "Pela chuva de dados, a ingestão: trazer os dados das origens para dentro da plataforma, em lote ou em tempo real." },
+    { lugar: "lago", pergunta: "Onde o arquivo fica guardado do jeito que chegou, com cópias e tudo, como prova do que aconteceu?",
+      porque: "O lago (Data Lake) guarda o original, em qualquer formato e a baixo custo, sem corrigir nada. Assim dá para refazer qualquer conta depois." },
+    { lugar: "esteira", pergunta: "Onde as cópias e o estorno são tirados da conta, ficha por ficha, sempre com a mesma regra?",
+      porque: "Na esteira (ETL): extrair, transformar e carregar. A regra de limpeza fica escrita uma vez e é aplicada sempre igual." },
+    { lugar: "mercado", pergunta: "Onde ficam os dados já conferidos, em tabelas de fatos e dimensões, prontos para relatórios em SQL?",
+      porque: "O supermercado (Data Warehouse) guarda dados tratados e organizados, como produtos com etiqueta e preço conferido na prateleira." },
+    { lugar: "predio", pergunta: "Que lugar guarda o original e o pronto no mesmo prédio, em andares de bronze, prata e ouro?",
+      porque: "O prédio do Lakehouse junta o armazenamento barato e aberto do lago com a organização do warehouse, sem copiar de um para o outro." },
+    { lugar: "lojas", pergunta: "O Financeiro quer ver só pagamentos e estornos, sem o telefone dos clientes. Aonde ele vai?",
+      porque: "As lojas (Data Marts) são recortes feitos para cada área, com menos tabelas e só os campos de que ela precisa." },
+    { lugar: "bairros", pergunta: "Onde cada área cuida dos próprios dados e os oferece como produto para as outras?",
+      porque: "Nos bairros (Data Mesh), quem entende do dado cuida dele, com ferramentas comuns e regras combinadas entre todos." },
+    { lugar: "estradas", pergunta: "O que liga dados espalhados por vários lugares, sem copiar, com placas, cancelas e atalhos?",
+      porque: "As estradas inteligentes (Data Fabric) são uma camada que conecta, protege e rastreia os dados onde eles estão, usando metadados." },
+    { lugar: "antena", pergunta: "De onde saem os cliques do site e do app, um por um, na hora em que acontecem?",
+      porque: "Da antena. É o streaming: cada evento é enviado assim que acontece, sem esperar juntar um lote." },
+    { lugar: "torre", pergunta: "Quem dispara as tarefas todo dia às 13h, na ordem certa, e avisa se uma delas falhar?",
+      porque: "A torre de controle faz a orquestração: segue um mapa de tarefas (o DAG) e registra o que rodou, quanto demorou e o que falhou." },
+    { lugar: "banco", pergunta: "Onde cada pedido do site é gravado na hora, e uma conta pesada deixaria o site lento?",
+      porque: "O banco da loja é um banco operacional (OLTP), feito para muitas operações pequenas e rápidas. As análises pesadas vão para uma cópia." },
+    { lugar: "usina", pergunta: "Onde um trabalho enorme é dividido entre várias máquinas, todas trabalhando ao mesmo tempo?",
+      porque: "Na usina (Spark), um chefe de turno, o driver, divide o trabalho entre os workers e junta o resultado no fim." },
+    { lugar: "estacao", pergunta: "Onde os eventos viram vagões em ordem e ficam guardados para vários sistemas lerem, cada um no seu ritmo?",
+      porque: "A estação de trem é a mensageria em fluxo, como o Kafka: os eventos ficam guardados por um tempo e cada leitor anota até onde já leu." },
+    { lugar: "oficina", pergunta: "Onde uma regra nova é revisada e testada antes de chegar à esteira de verdade?",
+      porque: "Na oficina do código (CI/CD): Git, revisão por outra pessoa, testes automáticos e os ambientes de Dev e Teste antes da produção." }
+  ]
 };
