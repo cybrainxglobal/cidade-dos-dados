@@ -310,7 +310,6 @@ Object.assign(TEXTOS, {
   "Cidade viva": ["Living city", "Ciudad viva"],
   "Cidade em 3D": ["3D city", "Ciudad en 3D"],
   "O caminho dos dados, em 3D": ["The data journey, in 3D", "El camino de los datos, en 3D"],
-  "Uma maquete da cidade para ver os dados andando: o lote do caixa passando pela esteira, os cliques subindo os andares do Lakehouse e um produto de dados cruzando as estradas. Cada parada mostra a fase (entrada, processamento ou saída) e o equivalente no ambiente Microsoft.": ["A scale model of the city where you can watch data move: the register's batch going down the conveyor belt, clicks climbing the floors of the Lakehouse, and a data product crossing the roads. Each stop shows the phase (input, processing or output) and its Microsoft equivalent.", "Una maqueta de la ciudad para ver los datos en movimiento: el lote de la caja pasando por la cinta, los clics subiendo los pisos del Lakehouse y un producto de datos cruzando las carreteras. Cada parada muestra la fase (entrada, procesamiento o salida) y su equivalente en el entorno Microsoft."],
   "Maquete 3D da Cidade dos Dados com o lago, o supermercado, o prédio do Lakehouse, as lojas, os bairros e as estradas. Use as setas do teclado para girar e mais ou menos para aproximar.": ["3D model of Data City with the lake, the supermarket, the Lakehouse building, the shops, the neighborhoods and the roads. Use the arrow keys to rotate and plus or minus to zoom.", "Maqueta 3D de la Ciudad de los Datos con el lago, el supermercado, el edificio del Lakehouse, las tiendas, los barrios y las carreteras. Usa las flechas del teclado para girar y más o menos para acercar."],
   "Controles da maquete": ["Model controls", "Controles de la maqueta"],
   "Pausar": ["Pause", "Pausar"],
@@ -319,9 +318,7 @@ Object.assign(TEXTOS, {
   "Arraste para girar · role ou use dois dedos para aproximar · toque no nome de um lugar para ver o conceito": ["Drag to rotate · scroll or pinch to zoom · tap a place name to see the concept", "Arrastra para girar · usa la rueda o dos dedos para acercar · toca el nombre de un lugar para ver el concepto"],
   "Escolha um percurso": ["Choose a route", "Elige un recorrido"],
   "Percursos": ["Routes", "Recorridos"],
-  "os três percursos rodando ao mesmo tempo, como numa empresa de verdade.": ["all three routes running at once, just like in a real company.", "los tres recorridos funcionando al mismo tiempo, como en una empresa de verdad."],
   "Escolha um percurso acima para acompanhar passo a passo.": ["Pick a route above to follow it step by step.", "Elige un recorrido arriba para seguirlo paso a paso."],
-  "três percursos ao mesmo tempo": ["three routes at once", "tres recorridos a la vez"],
   "No ambiente Microsoft:": ["In the Microsoft ecosystem:", "En el entorno Microsoft:"],
   "Entender o conceito": ["Understand the concept", "Entender el concepto"],
   "Anterior": ["Previous", "Anterior"],
@@ -425,4 +422,25 @@ Object.assign(TEXTOS, {
   "Perguntas respondidas": ["Questions answered", "Preguntas respondidas"],
   "Trocar rodada": ["Change round", "Cambiar ronda"],
   "Próxima pergunta": ["Next question", "Siguiente pregunta"]
+});
+
+// Cidade 3D: visões das nuvens, fluxos, velocidade, câmeras e explicações das paradas
+Object.assign(TEXTOS, {
+  "Uma maquete da cidade para ver os dados andando, parada por parada. Cada etapa explica a analogia da cidade, o que acontece de verdade com os dados e o serviço equivalente na Microsoft, no Google Cloud e na AWS.": ["A scale model of the city to watch data move, stop by stop. Each step explains the city analogy, what really happens to the data and the equivalent service in Microsoft, Google Cloud and AWS.", "Una maqueta de la ciudad para ver los datos en movimiento, parada por parada. Cada etapa explica la analogía de la ciudad, lo que pasa de verdad con los datos y el servicio equivalente en Microsoft, Google Cloud y AWS."],
+  "Cidade": ["City", "Ciudad"],
+  "Velocidade: {v}": ["Speed: {v}", "Velocidad: {v}"],
+  "Velocidade": ["Speed", "Velocidad"],
+  "Câmera: passeio": ["Camera: tour", "Cámara: paseo"],
+  "Câmera: de cima": ["Camera: from above", "Cámara: desde arriba"],
+  "Câmera: nível da rua": ["Camera: street level", "Cámara: a nivel de calle"],
+  "Ver a cidade como": ["See the city as", "Ver la ciudad como"],
+  "Nomes na maquete": ["Names on the model", "Nombres en la maqueta"],
+  "Mostrar os fluxos dos dados": ["Show the data flows", "Mostrar los flujos de datos"],
+  "Mais caminhos": ["More paths", "Más caminos"],
+  "Ver tudo junto": ["See everything together", "Ver todo junto"],
+  "No Google Cloud:": ["In Google Cloud:", "En Google Cloud:"],
+  "Na AWS:": ["In AWS:", "En AWS:"],
+  "Nos dados:": ["In the data:", "En los datos:"],
+  "todos os percursos rodando ao mesmo tempo, como numa empresa de verdade.": ["all the routes running at the same time, like in a real company.", "todos los recorridos funcionando al mismo tiempo, como en una empresa de verdad."],
+  "todos os percursos ao mesmo tempo": ["all routes at once", "todos los recorridos a la vez"]
 });

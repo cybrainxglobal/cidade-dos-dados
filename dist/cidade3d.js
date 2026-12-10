@@ -233,7 +233,8 @@ const ROTAS3D = [
 ];
 
 // Textos dos lugares e percursos: vêm de dados/<idioma>/cidade3d.js, na mesma ordem.
-LUGARES3D.forEach((l) => { [l.nome, l.sub] = textos3D.lugares[l.id]; });
+// "nuvens" traz o serviço equivalente em cada nuvem: [Microsoft, Google Cloud, AWS].
+LUGARES3D.forEach((l) => { [l.nome, l.sub] = textos3D.lugares[l.id]; l.nuvens = textos3D.nuvens[l.id] || null; });
 DETALHES3D.forEach((d, i) => { d.nome = textos3D.detalhes[i]; });
 ROTAS3D.forEach((r) => {
   const tx = textos3D.rotas[r.id];
@@ -249,10 +250,38 @@ const C3 = {
   desejo: { alvo: [0, 0, 1], dist: 50, pitch: 0.62 },
   ultimaInteracao: -1e9, cena: null, percurso: "lote", guia: null, resolvido: false,
   rotulos: [], W: 0, H: 0, dpr: 1, canvas: null, ctx: null, ro: null, io: null,
-  chuva: [], respingos: [], rastros: new Map(), braco: 0, cb: null, ceu: null
+  chuva: [], respingos: [], rastros: new Map(), braco: 0, cb: null, ceu: null,
+  // Preferências da maquete (ficam salvas no navegador)
+  visao: "cidade", fluxos: false, vel: 1, camModo: "passeio",
+  marina: null
 };
 const VEL3 = 3.6;
 const PAUSA3 = 3.6;
+const PREFS3 = "cidade-dos-dados-3d";
+// Visões: a cidade (conceitos) ou o serviço equivalente em cada nuvem.
+const VISOES3D = ["cidade", "ms", "gcp", "aws"];
+const COR_NUVEM3 = { ms: "#9fd3ff", gcp: "#b9f0a8", aws: "#ffc27a" };
+// Fases do caminho dos dados: as mesmas cores das etiquetas do painel, um pouco mais vivas.
+const COR_FASE3 = { entrada: "47,127,208", processamento: "224,122,46", saida: "35,160,110" };
+// Câmeras: inclinação e distância relativa.
+const CAMERAS3D = { passeio: { pitch: 0.62, zoom: 1 }, cima: { pitch: 1.28, zoom: 1.12 }, rua: { pitch: 0.2, zoom: 0.62 } };
+const VELOCIDADES3D = [1, 2, 0.5];
+
+function lerPrefs3() {
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS3) || "{}");
+    if (VISOES3D.includes(p.visao)) C3.visao = p.visao;
+    if (typeof p.fluxos === "boolean") C3.fluxos = p.fluxos;
+    if (VELOCIDADES3D.includes(p.vel)) C3.vel = p.vel;
+    if (CAMERAS3D[p.camModo]) C3.camModo = p.camModo;
+  } catch { /* sem preferências salvas */ }
+}
+
+lerPrefs3();
+
+function salvarPrefs3() {
+  try { localStorage.setItem(PREFS3, JSON.stringify({ visao: C3.visao, fluxos: C3.fluxos, vel: C3.vel, camModo: C3.camModo })); } catch { /* navegador sem armazenamento */ }
+}
 
 // ---------- Montagem da cidade (uma vez só) ----------
 function estrada3(chao, pts, w = 1.5, cor = "#737983") {
@@ -636,6 +665,124 @@ function pacote3(lista, chave, p, cor, tam0 = 0.36) {
   });
 }
 
+// Pessoinha low-poly (Marina e outros moradores): pernas, braços, corpo, cabeça e cabelo.
+// A frente da figura é o +z local; "passo" balança pernas e braços enquanto anda.
+function figura3(x, z, ang, s, cores, passo = 0, y = 0) {
+  const gira = rotaY3(x, z, ang);
+  const map = (p) => gira([p[0] * s, p[1] * s + y, p[2] * s]);
+  const op = { map }, balanco = Math.sin(passo) * 0.09, fs = [];
+  for (const [lado, k] of [[-1, 1], [1, -1]]) {
+    fs.push(...caixa3(lado * 0.13 - 0.06, 0, -0.06 + balanco * k, lado * 0.13 + 0.06, 0.46, 0.06 + balanco * k, cores.calca, op));
+    fs.push(...caixa3(lado * 0.3 - 0.05, 0.56, -0.05 - balanco * k, lado * 0.3 + 0.05, 0.96, 0.05 - balanco * k, cores.roupa, op));
+  }
+  fs.push(...prisma3(0, 0, 0.42, 1.02, 0.27, 0.2, 6, cores.roupa, op));
+  fs.push(...esfera3(0, 1.19, 0.03, 0.18, cores.pele, { seg: 6, aneis: 3, map }));
+  fs.push(...esfera3(0, 1.27, -0.05, 0.21, cores.cabelo, { seg: 6, aneis: 3, achatar: 0.85, map }));
+  return fs;
+}
+
+const CORES_MARINA3 = { roupa: "#e0a92e", calca: "#2e5e4e", pele: "#a8714f", cabelo: "#3b2418" };
+
+// A Marina caminha ao lado do pacote, um pouco atrás, sempre no chão.
+function atualizarMarina3(dt) {
+  const rota = ROTAS3D.find((r) => r.id === C3.percurso);
+  const P = C3.guia;
+  if (!rota || !P) { C3.marina = null; return; }
+  const dAlvo = Math.max(0, P.d - 1.3);
+  const q = pontoEm3(rota.caminho, dAlvo), q0 = pontoEm3(rota.caminho, Math.max(0, dAlvo - 0.5));
+  let dx = q[0] - q0[0], dz = q[2] - q0[2];
+  const L = Math.hypot(dx, dz);
+  if (!C3.marina) C3.marina = { x: q[0], z: q[2], ang: 0, passo: 0, perp: [1, 0], andando: false };
+  const m = C3.marina;
+  if (L > 1e-3) { dx /= L; dz /= L; m.perp = [-dz, dx]; }
+  const ax = q[0] + m.perp[0] * 0.95, az = q[2] + m.perp[1] * 0.95;
+  const fx = ax - m.x, fz = az - m.z, dist = Math.hypot(fx, fz);
+  if (dist > 9) { m.x = ax; m.z = az; m.andando = false; return; }
+  const passo = Math.max(VEL3 * C3.vel * 1.15, dist * 2.5) * dt;
+  m.andando = dist > 0.08;
+  if (m.andando) {
+    const k = Math.min(1, passo / dist);
+    m.x += fx * k; m.z += fz * k;
+    m.ang = Math.atan2(fx, fz);
+    m.passo += dt * 11 * Math.max(0.6, C3.vel);
+  }
+}
+
+// Caminhos dos dados desenhados na maquete, com a cor da fase de cada trecho.
+function trechosRota3(r) {
+  const tr = [];
+  r.etapas.forEach((e, i) => { if (i) tr.push([r.caminho, r.caminho.paradasD[i - 1], r.caminho.paradasD[i], e.fase]); });
+  if (r.secundario) tr.push([r.secundario, 0, r.secundario.total, "processamento"]);
+  return tr;
+}
+
+function desenharFluxos3(lista) {
+  const atual = ROTAS3D.find((r) => r.id === C3.percurso);
+  const rotas = atual ? [atual] : ROTAS3D;
+  const f = C3.cb.f;
+  for (const r of rotas) {
+    for (const [c, d0, d1, fase] of trechosRota3(r)) {
+      const cor = COR_FASE3[fase];
+      let ant = projetar3(pontoEm3(c, d0));
+      for (let d = d0 + 0.7; ; d += 0.7) {
+        const dd = Math.min(d, d1), q = projetar3(pontoEm3(c, dd));
+        if (ant && q) {
+          const a = ant, b = q, w = Math.max(2, (f * 0.13) / ((a[2] + b[2]) / 2));
+          lista.push({ z: (a[2] + b[2]) / 2 - 0.05, s: (ctx) => {
+            ctx.strokeStyle = `rgba(${cor},.5)`; ctx.lineWidth = w; ctx.lineCap = "round";
+            ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.lineCap = "butt";
+          } });
+        }
+        ant = q;
+        if (dd >= d1) break;
+      }
+      // Setas que andam no sentido do fluxo
+      const passo = 2.3, ini = d0 + ((C3.t * 1.7) % passo);
+      for (let d = ini; d < d1 - 0.35; d += passo) {
+        const a = projetar3(pontoEm3(c, d)), b = projetar3(pontoEm3(c, d + 0.35));
+        if (!a || !b) continue;
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), tam = Math.max(5, (f * 0.3) / a[2]);
+        lista.push({ z: a[2] - 0.1, s: (ctx) => {
+          ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(ang);
+          ctx.beginPath(); ctx.moveTo(tam, 0); ctx.lineTo(-tam * 0.7, tam * 0.65); ctx.lineTo(-tam * 0.35, 0); ctx.lineTo(-tam * 0.7, -tam * 0.65); ctx.closePath();
+          ctx.fillStyle = `rgb(${cor})`; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore();
+        } });
+      }
+    }
+  }
+}
+
+// Balão de fala da Marina, sobre a cabeça dela, com quebra de linha.
+function desenharBalao3(ctx) {
+  const m = C3.marina, e = etapaAtual3();
+  if (!m || !e || !e.fala || C3.guia.estado !== "parado") return;
+  const s = 0.85 * Math.max(1, C3.cam.dist / 28);
+  const q = projetar3([m.x, 1.75 * s, m.z]);
+  if (!q) return;
+  const fonte = '600 12px system-ui, -apple-system, "Segoe UI", sans-serif';
+  ctx.font = fonte;
+  const maxW = Math.min(210, C3.W * 0.5), linhas = [];
+  let linha = "";
+  for (const palavra of e.fala.split(" ")) {
+    const teste = linha ? linha + " " + palavra : palavra;
+    if (ctx.measureText(teste).width > maxW && linha) { linhas.push(linha); linha = palavra; } else linha = teste;
+  }
+  if (linha) linhas.push(linha);
+  const w = Math.max(...linhas.map((l) => ctx.measureText(l).width)) + 20, h = linhas.length * 16 + 12;
+  const x = Math.max(6, Math.min(C3.W - w - 6, q[0] - w / 2)), y = Math.max(6, q[1] - h - 12);
+  ctx.fillStyle = "rgba(255,253,246,.97)";
+  ctx.strokeStyle = "rgba(174,67,42,.9)";
+  ctx.lineWidth = 1.5;
+  pilula3(ctx, x, y, w, h, 10);
+  ctx.fill(); ctx.stroke();
+  const px = Math.max(x + 12, Math.min(x + w - 12, q[0]));
+  ctx.beginPath(); ctx.moveTo(px - 6, y + h - 0.5); ctx.lineTo(q[0], Math.min(q[1] - 2, y + h + 10)); ctx.lineTo(px + 6, y + h - 0.5); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.fillRect(px - 5.5, y + h - 2.5, 11, 3);
+  ctx.fillStyle = "#163c32"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = fonte;
+  linhas.forEach((l, i) => ctx.fillText(l, x + 10, y + 14 + i * 16));
+}
+
 function dinamicos3(lista) {
   const t = C3.t, cena = C3.cena;
   const juntar = (fs, a = 1) => { for (const f of fs) { const it = prepararFace3(f); if (it) { if (a < 1) it.a = a; lista.push(it); } } };
@@ -723,6 +870,13 @@ function dinamicos3(lista) {
       }
     }
   }
+
+  // A Marina acompanha o percurso escolhido
+  if (C3.marina) {
+    const m = C3.marina, s = 0.85 * Math.max(1, C3.cam.dist / 28);
+    juntar(figura3(m.x, m.z, m.ang, s, CORES_MARINA3, m.andando ? m.passo : 0));
+  }
+  if (C3.fluxos) desenharFluxos3(lista);
 }
 
 // Água do lago: a superfície ondula e muda de cor com a luz.
@@ -797,8 +951,11 @@ function desenharRotulos3(ctx) {
   C3.rotulos = [];
   const e = etapaAtual3();
   const grupo = e?.lugar;
+  // Na visão de uma nuvem, a segunda linha mostra o serviço equivalente no lugar do conceito.
+  const nv = VISOES3D.indexOf(C3.visao) - 1;
   const itens = [
-    ...LUGARES3D.map((l) => ({ ...l, grande: true, destaque: l.id === grupo })),
+    ...LUGARES3D.map((l) => ({ ...l, grande: true, destaque: l.id === grupo,
+      ...(nv >= 0 && l.nuvens ? { sub: l.nuvens[nv], subCor: COR_NUVEM3[C3.visao] } : {}) })),
     ...DETALHES3D.filter((d) => d.grupo === grupo || C3.cam.dist < 23).map((d) => ({ ...d, grande: false }))
   ];
   const feira = itens.find((l) => l.id === "feira");
@@ -856,7 +1013,9 @@ function irParaEtapa3(i) {
   C3.sujo = true;
 }
 
-function logica3(dt) {
+function logica3(dtReal) {
+  // A velocidade escolhida acelera ou desacelera a cidade; a câmera continua no ritmo normal.
+  const dt = dtReal * C3.vel;
   if (C3.tocando) {
     C3.t += dt;
     for (const g of C3.chuva) {
@@ -887,6 +1046,7 @@ function logica3(dt) {
       }
     }
   }
+  atualizarMarina3(C3.tocando ? dt : 0);
   // Cancela
   const P = C3.guia;
   const abrir = C3.percurso === "produto" && P && ((P.etapa === 2 && P.estado === "parado" && P.espera < PAUSA3 - 1.2) || P.etapa === 3)
@@ -907,14 +1067,14 @@ function logica3(dt) {
     C3.desejo.alvo = [1, 0, 1.5];
     C3.desejo.dist = 60;
   }
-  const k = 1 - Math.exp(-dt * 1.8);
+  const k = 1 - Math.exp(-dtReal * 1.8);
   const cam = C3.cam, antes = [cam.yaw, cam.pitch, cam.dist, ...cam.alvo];
   cam.alvo = V3.lerp(cam.alvo, C3.desejo.alvo, k);
   // Tela em pé (celular) mostra menos dos lados: a câmera recua um pouco.
   const aspecto = C3.W / Math.max(1, C3.H), recuo = aspecto < 1.1 ? 1 + (1.1 - aspecto) * 0.6 : 1;
-  cam.dist += (C3.desejo.dist * C3.zoom * recuo - cam.dist) * k;
+  cam.dist += (C3.desejo.dist * C3.zoom * CAMERAS3D[C3.camModo].zoom * recuo - cam.dist) * k;
   cam.pitch += (C3.desejo.pitch - cam.pitch) * k;
-  if (C3.girar && C3.tocando && performance.now() - C3.ultimaInteracao > 3500) cam.yaw += dt * (e ? 0.05 : 0.09);
+  if (C3.girar && C3.tocando && performance.now() - C3.ultimaInteracao > 3500) cam.yaw += dtReal * (e ? 0.05 : 0.09);
   const depois = [cam.yaw, cam.pitch, cam.dist, ...cam.alvo];
   if (antes.some((v, i) => Math.abs(v - depois[i]) > 1e-4)) C3.sujo = true;
 }
@@ -934,6 +1094,7 @@ function desenhar3() {
   lista.sort((a, b) => b.z - a.z);
   for (const it of lista) { if (it.s) it.s(ctx); else pintar3(ctx, it); }
   desenharRotulos3(ctx);
+  desenharBalao3(ctx);
 }
 
 function quadro3(agora) {
@@ -948,28 +1109,57 @@ function quadro3(agora) {
 }
 
 // ---------- Página ----------
+function nomeVisao3(v) {
+  return { cidade: t("Cidade"), ms: "Microsoft", gcp: "Google Cloud", aws: "AWS" }[v];
+}
+
+function botaoVel3() {
+  return `<button type="button" data-c3="vel" aria-label="${t("Velocidade: {v}", { v: C3.vel + "×" })}"><b>${String(C3.vel).replace(".", IDIOMA_ATUAL === "en" ? "." : ",")}×</b><span>${t("Velocidade")}</span></button>`;
+}
+
+function botaoCam3() {
+  const nome = { passeio: t("Câmera: passeio"), cima: t("Câmera: de cima"), rua: t("Câmera: nível da rua") }[C3.camModo];
+  return `<button type="button" data-c3="cam" aria-label="${nome}">${icon("photo")}<span>${nome}</span></button>`;
+}
+
+function botoesRotas3(lista) {
+  return lista.map(([id, nome, cor]) => `<button type="button" data-c3-percurso="${id}" aria-pressed="${C3.percurso === id}" style="--cor:${cor}"><i aria-hidden="true"></i>${nome}</button>`).join("");
+}
+
 function renderCidade3D() {
-  const botoes = [...ROTAS3D.map((r) => [r.id, r.nome, r.cor]), ["viva", t("Cidade viva"), "#163c32"]];
+  const principais = ROTAS3D.filter((r) => r.grupo !== "mais").map((r) => [r.id, r.nome, r.cor]);
+  const mais = ROTAS3D.filter((r) => r.grupo === "mais").map((r) => [r.id, r.nome, r.cor]);
   return `<section class="c3d">
     <div class="section-lead c3d-lead"><div class="eyebrow">${icon("cube")} ${t("Cidade em 3D")}</div>
       <h1 tabindex="-1">${t("O caminho dos dados, em 3D")}<span class="title-dot">.</span></h1>
-      <p>${t("Uma maquete da cidade para ver os dados andando: o lote do caixa passando pela esteira, os cliques subindo os andares do Lakehouse e um produto de dados cruzando as estradas. Cada parada mostra a fase (entrada, processamento ou saída) e o equivalente no ambiente Microsoft.")}</p></div>
+      <p>${t("Uma maquete da cidade para ver os dados andando, parada por parada. Cada etapa explica a analogia da cidade, o que acontece de verdade com os dados e o serviço equivalente na Microsoft, no Google Cloud e na AWS.")}</p></div>
     <div class="c3d-layout">
+      <div class="c3d-esquerda">
       <div class="c3d-palco" id="c3d-palco">
         <canvas id="c3d-canvas" tabindex="0" role="img" aria-label="${t("Maquete 3D da Cidade dos Dados com o lago, o supermercado, o prédio do Lakehouse, as lojas, os bairros e as estradas. Use as setas do teclado para girar e mais ou menos para aproximar.")}"></canvas>
         <div class="c3d-legenda" id="c3d-legenda" aria-hidden="true"></div>
         <div class="c3d-controles" role="group" aria-label="${t("Controles da maquete")}">
           <button type="button" data-c3="tocar">${icon(C3.tocando ? "pause" : "play")}<span>${C3.tocando ? t("Pausar") : t("Continuar")}</span></button>
+          ${botaoVel3()}
+          ${botaoCam3()}
           <button type="button" data-c3="girar" aria-pressed="${C3.girar}">${icon("rotate")}<span>${t("Girar sozinho")}</span></button>
           <button type="button" data-c3="centro">${icon("target")}<span>${t("Centralizar")}</span></button>
           <button type="button" data-c3="menos" aria-label="${t("Afastar")}">−</button>
           <button type="button" data-c3="mais" aria-label="${t("Aproximar")}">+</button>
         </div>
-        <p class="c3d-dica">${t("Arraste para girar · role ou use dois dedos para aproximar · toque no nome de um lugar para ver o conceito")}</p>
+      </div>
+      <p class="c3d-dica">${t("Arraste para girar · role ou use dois dedos para aproximar · toque no nome de um lugar para ver o conceito")}</p>
       </div>
       <aside class="c3d-painel">
+        <div class="c3d-ver">
+          <h2 class="c3d-h3">${t("Ver a cidade como")}</h2>
+          <div class="c3d-visoes" role="group" aria-label="${t("Nomes na maquete")}">${VISOES3D.map((v) => `<button type="button" data-c3-visao="${v}" aria-pressed="${C3.visao === v}">${nomeVisao3(v)}</button>`).join("")}</div>
+          <button type="button" class="c3d-chip" data-c3="fluxos" aria-pressed="${C3.fluxos}">${icon("route")} ${t("Mostrar os fluxos dos dados")}</button>
+        </div>
         <h2>${t("Escolha um percurso")}</h2>
-        <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoes.map(([id, nome, cor]) => `<button type="button" data-c3-percurso="${id}" aria-pressed="${C3.percurso === id}" style="--cor:${cor}"><i aria-hidden="true"></i>${nome}</button>`).join("")}</div>
+        <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoesRotas3(principais)}</div>
+        ${mais.length ? `<h2 class="c3d-h3">${t("Mais caminhos")}</h2><div class="c3d-percursos" role="group" aria-label="${t("Mais caminhos")}">${botoesRotas3(mais)}</div>` : ""}
+        <div class="c3d-percursos c3d-extra" role="group" aria-label="${t("Ver tudo junto")}">${botoesRotas3([["viva", t("Cidade viva"), "#163c32"]])}</div>
         <div id="c3d-etapas" aria-live="polite"></div>
       </aside>
     </div>
@@ -985,6 +1175,17 @@ function nomeFase3(fase) {
   return { entrada: t("Entrada"), processamento: t("Processamento"), saida: t("Saída") }[fase];
 }
 
+// Quadro da nuvem escolhida (na visão "Cidade", mostra a Microsoft, como no resto do site).
+function quadroNuvem3(et) {
+  const v = C3.visao === "cidade" ? "ms" : C3.visao;
+  const rotulo = { ms: t("No ambiente Microsoft:"), gcp: t("No Google Cloud:"), aws: t("Na AWS:") }[v];
+  return `<p class="c3d-ms c3d-nuvem-${v}"><strong>${rotulo}</strong> ${comGlossario(et[v])}</p>`;
+}
+
+function legendaFases3() {
+  return C3.fluxos ? `<span class="c3d-fases">${["entrada", "processamento", "saida"].map((f) => `<i style="--c:rgb(${COR_FASE3[f]})"></i>${nomeFase3(f)}`).join(" ")}</span>` : "";
+}
+
 function atualizarPainel3D() {
   const caixa = document.getElementById("c3d-etapas");
   if (!caixa) return;
@@ -992,10 +1193,10 @@ function atualizarPainel3D() {
   const legenda = document.getElementById("c3d-legenda");
   const rota = ROTAS3D.find((r) => r.id === C3.percurso);
   if (!rota) {
-    caixa.innerHTML = `<div class="c3d-viva"><p><strong>${t("Cidade viva")}:</strong> ${t("os três percursos rodando ao mesmo tempo, como numa empresa de verdade.")}</p>
+    caixa.innerHTML = `<div class="c3d-viva"><p><strong>${t("Cidade viva")}:</strong> ${t("todos os percursos rodando ao mesmo tempo, como numa empresa de verdade.")}</p>
       <ul>${ROTAS3D.map((r) => `<li style="--cor:${r.cor}"><i aria-hidden="true"></i><span><strong>${r.nome}.</strong> ${r.sub}</span></li>`).join("")}</ul>
       <p>${t("Escolha um percurso acima para acompanhar passo a passo.")}</p></div>`;
-    if (legenda) legenda.innerHTML = `<b>${t("Cidade viva")}</b> · ${t("três percursos ao mesmo tempo")}`;
+    if (legenda) legenda.innerHTML = `<b>${t("Cidade viva")}</b> · ${t("todos os percursos ao mesmo tempo")}${legendaFases3()}`;
     return;
   }
   const P = C3.guia;
@@ -1003,11 +1204,14 @@ function atualizarPainel3D() {
   caixa.innerHTML = `<p class="c3d-sub">${rota.sub}</p>
     <ol class="c3d-lista">${rota.etapas.map((et, i) => `<li class="${i === P.etapa ? "atual" : i < P.etapa ? "feita" : ""}">
       <button type="button" data-c3-etapa="${i}" ${i === P.etapa ? 'aria-current="step"' : ""}><span class="fase ${classeFase3(et.fase)}">${nomeFase3(et.fase)}</span><strong>${et.titulo}</strong><small>${et.onde}</small></button>
-      ${i === P.etapa ? `<div class="c3d-texto"><p>${comGlossario(et.texto)}</p><p class="c3d-ms"><strong>${t("No ambiente Microsoft:")}</strong> ${comGlossario(et.ms)}</p>
+      ${i === P.etapa ? `<div class="c3d-texto">
+        <p class="c3d-cidade"><strong>${t("Na cidade:")}</strong> ${comGlossario(et.cidade)}</p>
+        <p class="c3d-dados"><strong>${t("Nos dados:")}</strong> ${comGlossario(et.dados)}</p>
+        ${quadroNuvem3(et)}
         <button type="button" class="text-button" data-termo="${et.termo}">${icon("bulb")} ${t("Entender o conceito")}</button></div>` : ""}
     </li>`).join("")}</ol>
     <div class="c3d-nav"><button type="button" class="button quiet" data-c3="anterior" ${P.etapa === 0 ? "disabled" : ""}>${icon("back")} ${t("Anterior")}</button><button type="button" class="button primary" data-c3="proxima">${P.etapa === rota.etapas.length - 1 ? t("Recomeçar") : t("Próxima")} ${icon("arrow")}</button></div>`;
-  if (legenda) legenda.innerHTML = `<span class="fase ${classeFase3(e.fase)}">${nomeFase3(e.fase)}</span> <b>${t("Etapa {n} de {total}", { n: P.etapa + 1, total: rota.etapas.length })}:</b> ${e.titulo}`;
+  if (legenda) legenda.innerHTML = `<span class="fase ${classeFase3(e.fase)}">${nomeFase3(e.fase)}</span> <b>${t("Etapa {n} de {total}", { n: P.etapa + 1, total: rota.etapas.length })}:</b> ${e.titulo}${legendaFases3()}`;
   // No painel lateral com rolagem própria, mantém a etapa atual à vista (sem mexer na página).
   const painel = caixa.closest(".c3d-painel"), atual = caixa.querySelector("li.atual");
   if (painel && atual && painel.scrollHeight > painel.clientHeight + 4) {
@@ -1042,7 +1246,7 @@ function iniciarCidade3D() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches && !C3.jaIniciou) { C3.tocando = false; C3.girar = false; }
   C3.jaIniciou = true;
   C3.cam = { yaw: -1.25, pitch: 1.05, dist: 82, alvo: [0, 0, 1] };
-  C3.desejo.pitch = 0.62;
+  C3.desejo.pitch = CAMERAS3D[C3.camModo].pitch;
   C3.zoom = 1;
   if (C3.percurso !== "viva") irParaEtapa3(0);
   else atualizarPainel3D();
@@ -1143,8 +1347,15 @@ document.addEventListener("click", (event) => {
   if (d.c3Percurso) {
     C3.percurso = d.c3Percurso;
     C3.rastros.clear();
+    C3.marina = null;
     if (C3.percurso === "viva") { C3.guia = null; atualizarPainel3D(); }
     else irParaEtapa3(0);
+  } else if (d.c3Visao) {
+    C3.visao = d.c3Visao;
+    document.querySelectorAll("[data-c3-visao]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c3Visao === C3.visao)));
+    salvarPrefs3();
+    atualizarPainel3D();
+    C3.sujo = true;
   } else if (d.c3Etapa) {
     irParaEtapa3(Number(d.c3Etapa));
   } else if (d.c3) {
@@ -1156,9 +1367,27 @@ document.addEventListener("click", (event) => {
     } else if (acao === "girar") {
       C3.girar = !C3.girar;
       botao.setAttribute("aria-pressed", String(C3.girar));
+    } else if (acao === "fluxos") {
+      C3.fluxos = !C3.fluxos;
+      botao.setAttribute("aria-pressed", String(C3.fluxos));
+      salvarPrefs3();
+      atualizarPainel3D();
+    } else if (acao === "vel") {
+      C3.vel = VELOCIDADES3D[(VELOCIDADES3D.indexOf(C3.vel) + 1) % VELOCIDADES3D.length];
+      botao.outerHTML = botaoVel3();
+      document.querySelector('[data-c3="vel"]')?.focus();
+      salvarPrefs3();
+    } else if (acao === "cam") {
+      const modos = Object.keys(CAMERAS3D);
+      C3.camModo = modos[(modos.indexOf(C3.camModo) + 1) % modos.length];
+      C3.zoom = 1;
+      C3.desejo.pitch = CAMERAS3D[C3.camModo].pitch;
+      botao.outerHTML = botaoCam3();
+      document.querySelector('[data-c3="cam"]')?.focus();
+      salvarPrefs3();
     } else if (acao === "centro") {
       C3.zoom = 1;
-      C3.desejo.pitch = 0.62;
+      C3.desejo.pitch = CAMERAS3D[C3.camModo].pitch;
     } else if (acao === "mais") C3.zoom = Math.max(0.45, C3.zoom * 0.8);
     else if (acao === "menos") C3.zoom = Math.min(1.9, C3.zoom * 1.25);
     else if (acao === "proxima" && rota && C3.guia) irParaEtapa3(C3.guia.etapa >= rota.etapas.length - 1 ? 0 : C3.guia.etapa + 1);
