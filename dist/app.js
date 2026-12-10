@@ -118,15 +118,45 @@ function mapArrows() {
   </svg>`;
 }
 
-// Diagrama do cenário: caixas ligadas por setas, com o que viaja em cada trecho.
+// Papel de cada caixa do fluxo na cidade: origem (chuva), tratamento (esteira), uso ou um conceito.
+const lugaresExtras = {
+  chuva: { nome: "Chuva de dados", icon: "rain", color: "blue", go: "chuva" },
+  esteira: { nome: "Esteira (ETL)", icon: "filter", color: "peach", go: "mercado" },
+  uso: { nome: "Quem usa", icon: "chart", color: "uso", go: "" }
+};
+
+function lugarDoCaso(id) {
+  if (lugaresExtras[id]) return lugaresExtras[id];
+  const stop = paradas.find((p) => p.id === id);
+  return { nome: stop.termo, icon: stop.icon, color: stop.color, go: stop.id };
+}
+
+function seloLugar(id) {
+  const lugar = lugarDoCaso(id);
+  const corpo = `${icon(lugar.icon)}<span>${lugar.nome}</span>`;
+  return lugar.go
+    ? `<button type="button" class="flow-place ${lugar.color}" data-go="${lugar.go}" title="Ver na cidade">${corpo}</button>`
+    : `<span class="flow-place ${lugar.color}">${corpo}</span>`;
+}
+
+const memoria = (texto, pergunta) => `<div class="memory">${icon("bulb")}<p><strong>Macete da Marina</strong><br>${texto}${pergunta ? `<span class="memory-q"><strong>Pergunta-chave:</strong> ${pergunta}</span>` : ""}</p></div>`;
+
+// Diagrama do cenário: caixas ligadas por setas, com o que viaja em cada trecho
+// e o lugar da cidade que cada caixa representa.
 function renderFlow(entry) {
   return `<figure class="flow">
-    <figcaption>${icon("route")} Fluxo dos dados <span>siga as setas: de onde o dado nasce até quem decide</span></figcaption>
+    <figcaption>${icon("route")} Fluxo dos dados <span>siga as setas: de onde o dado nasce até quem decide. A etiqueta de cada etapa mostra o lugar dela na cidade.</span></figcaption>
     <ol class="flow-steps">${entry.fluxo.map(([name, detail, glyph], i) => `<li class="flow-node">
         <span class="flow-number">${i + 1}</span>${colorIcon(glyph, entry.cor)}
-        <span><strong>${name}</strong><small>${detail}</small></span>
+        <span class="flow-text"><strong>${name}</strong><small>${detail}</small></span>
+        <span class="flow-tag"><span class="sr-only">Na cidade: </span>${seloLugar(entry.lugares[i][0])}<small>${entry.lugares[i][1]}</small></span>
       </li>${i < entry.fluxo.length - 1 ? `<li class="flow-arrow"><span class="flow-label"><span class="sr-only">envia para a próxima etapa: </span>${entry.setas[i]}</span>
         <svg viewBox="0 0 64 20" aria-hidden="true"><path class="flow-line" d="M2 10h52"/><path class="flow-head" d="m50 3 10 7-10 7z"/></svg></li>` : ""}`).join("")}</ol>
+    <div class="flow-city">
+      <h3>${icon("flag")} Os conceitos da cidade neste fluxo</h3>
+      <ul>${entry.cidade.map(([id, texto]) => `<li>${seloLugar(id)}<p>${texto}</p></li>`).join("")}</ul>
+      ${entry.fora ? `<p class="flow-out"><strong>E os outros lugares?</strong> ${entry.fora}</p>` : ""}
+    </div>
   </figure>`;
 }
 
@@ -136,7 +166,7 @@ function renderMap() {
     ${mapArrows()}
     <span class="map-caption"><img src="${ASSETS.bussola}" width="20" height="20" alt="">Mapa interativo · as setas mostram o caminho dos dados</span>
     ${placeList.map((stop) => `<button class="map-pin ${stop.color}" style="--x:${stop.x}%;--y:${stop.y}%" type="button" data-go="${stop.id}" aria-label="${stop.termo}: ${stop.lugar}">
-      ${icon(stop.icon)}<span class="pin-label" aria-hidden="true">${stop.lugar}</span>
+      ${icon(stop.icon)}<span class="pin-label" aria-hidden="true"><b>${stop.lugar}</b><small>${stop.termo}</small></span>
     </button>`).join("")}
   </div>`;
 }
@@ -175,7 +205,7 @@ function renderStop(stop, index) {
       <h1 tabindex="-1">${stop.titulo}<span class="title-dot">.</span></h1>
       ${guide(stop.guia)}
       <p class="scene-explanation">${stop.explicacao}</p>
-      <div class="memory">${icon("bulb")}<p><strong>Macete da Marina</strong><br>${stop.macete}</p></div>
+      ${memoria(stop.macete, stop.pergunta)}
       <button class="text-button info-button" type="button" data-detail="${stop.id}">${icon("info")} Entender a fundo</button>
       <div class="scene-actions">
         ${action(prev, "Voltar", "secondary")}
@@ -242,21 +272,19 @@ function renderCase(entry) {
   const index = cenarios.indexOf(entry);
   const prev = cenarios[index - 1];
   const next = cenarios[index + 1];
-  const concepts = entry.conceitos.map((id) => paradas.find((stop) => stop.id === id));
   return `<section class="case-page">
     <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} Todos os cenários</button>
     <div class="case-hero">
       <div class="eyebrow">${icon(entry.icon)} ${entry.tema} · ${entry.tags.join(" · ")}</div>
       <h1 tabindex="-1">${entry.titulo}<span class="title-dot">.</span></h1>
       <p class="case-problem"><strong>O problema:</strong> ${entry.problema}</p>
-      <div class="concept-row"><span>Conceitos da cidade neste caso:</span>${concepts.map((stop) => `<button type="button" class="concept-chip" data-go="${stop.id}">${colorIcon(stop.icon, stop.color)}${stop.termo}</button>`).join("")}</div>
     </div>
     ${renderFlow(entry)}
     <div class="case-layout">
       <section class="case-story" aria-labelledby="story-title">
         <h2 id="story-title">O trajeto, passo a passo</h2>
         <ol class="case-path">${entry.percurso.map(([stage, story]) => `<li><strong>${stage}</strong><p>${story}</p></li>`).join("")}</ol>
-        <div class="memory">${icon("bulb")}<p><strong>Macete da Marina</strong><br>${entry.macete}</p></div>
+        ${memoria(entry.macete)}
         ${docs(entry.url)}
       </section>
       ${trainerBox(entry.id)}
@@ -294,7 +322,7 @@ document.addEventListener("click", (event) => {
   if (d.go) return go(d.go);
   if (d.detail) {
     const stop = paradas.find((s) => s.id === d.detail);
-    return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${stop.fundo}</p><div class="memory">${icon("bulb")}<p>${stop.macete}</p></div>`);
+    return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${stop.fundo}</p>${memoria(stop.macete, stop.pergunta)}`);
   }
   if ("tool" in d) {
     const stop = paradas.find((s) => s.id === locationId);

@@ -71,8 +71,10 @@ img { display: block; max-width: 100%; }
 .map-pin { position: absolute; top: var(--y); left: var(--x); transform: translate(-50%, -50%); width: clamp(36px, 4vw, 53px); height: clamp(36px, 4vw, 53px); display: grid; place-items: center; border: 2px solid #fffdf5; border-radius: 50% 50% 50% 12%; rotate: -12deg; box-shadow: 0 4px 12px #1a302a75; }
 .map-pin .icon { rotate: 12deg; width: 55%; height: 55%; }
 .map-pin:hover, .map-pin:focus-visible { z-index: 2; scale: 1.08; }
-.pin-label { rotate: 12deg; display: none; white-space: nowrap; position: absolute; top: 107%; left: 50%; transform: translateX(-50%); padding: .22rem .5rem; border-radius: .45rem; background: var(--ink); color: white; font-size: .82rem; font-weight: 700; }
-.map-pin:hover .pin-label, .map-pin:focus-visible .pin-label { display: block; }
+.pin-label { rotate: 12deg; display: grid; justify-items: center; white-space: nowrap; position: absolute; top: 104%; left: 50%; transform: translateX(-50%); padding: .2rem .5rem .26rem; border-radius: .5rem; background: #183a2ce8; color: white; line-height: 1.15; box-shadow: 0 3px 10px #0f261c55; }
+.pin-label b { font-size: .78rem; font-weight: 760; }
+.pin-label small { font-size: .7rem; font-weight: 700; color: #ffe39a; }
+.map-pin:hover .pin-label, .map-pin:focus-visible .pin-label { background: var(--ink); }
 
 .tour { margin-block: 2.5rem 2.15rem; }
 .tour-heading { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem; margin-bottom: .75rem; }
@@ -249,8 +251,10 @@ dialog .memory p { margin: 0; color: inherit; }
 @keyframes map-flow { to { stroke-dashoffset: -13; } }
 .pipeline i { position: relative; }
 .pipeline i::after { content: ""; position: absolute; right: -2px; top: 50%; transform: translateY(-50%); border: 5px solid transparent; border-left: 7px solid #438e74; border-right: 0; }
-@media (hover: none) {
-  .pin-label { display: block; font-size: .68rem; padding: .12rem .35rem; }
+@media (max-width: 700px) {
+  .pin-label { padding: .12rem .35rem .16rem; border-radius: .4rem; }
+  .pin-label b { font-size: .62rem; }
+  .pin-label small { font-size: .58rem; }
 }
 
 /* ---------- Página de cenário ---------- */
@@ -261,11 +265,6 @@ dialog .memory p { margin: 0; color: inherit; }
 .case-hero h1:focus { outline: none; }
 .case-problem { max-width: 48rem; font-size: 1.06rem; color: #39574a; }
 .case-problem strong { color: var(--accent); }
-.concept-row { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; margin-top: 1rem; font-size: .88rem; font-weight: 700; color: var(--subtle); }
-.concept-chip { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: .2rem .75rem .2rem .25rem; font-size: .86rem; font-weight: 720; }
-.concept-chip:hover { border-color: #83a891; background: #f4f7ed; }
-.concept-chip .symbol { width: 1.75rem; height: 1.75rem; border-radius: 50%; }
-.concept-chip .icon { width: 1rem; height: 1rem; }
 
 /* Diagrama de fluxo com setas */
 .flow { margin: 1.6rem 0 0; border: 1px solid var(--line); border-radius: 1.2rem; background: linear-gradient(180deg, #fffdf6, #f6f5ea); padding: 1rem 1.1rem 1.2rem; }
@@ -276,6 +275,21 @@ dialog .memory p { margin: 0; color: inherit; }
 .flow-node strong { display: block; font-size: .95rem; line-height: 1.2; }
 .flow-node small { display: block; font-size: .82rem; color: var(--subtle); line-height: 1.3; margin-top: .15rem; }
 .flow-number { position: absolute; top: .55rem; right: .6rem; font-size: .75rem; font-weight: 800; color: #8aa48f; }
+.flow-text { min-width: 0; }
+.flow-tag { margin-top: auto; width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: .28rem; padding-top: .55rem; border-top: 1px dashed #d5dccd; }
+.flow-node .flow-tag small { margin: 0; font-size: .76rem; }
+.flow-place { display: inline-flex; align-items: center; gap: .3rem; border: 0; border-radius: 999px; padding: .2rem .6rem .2rem .42rem; font: inherit; font-size: .76rem; font-weight: 760; line-height: 1.2; text-align: left; }
+.flow-place .icon { width: .95rem; height: .95rem; flex: none; }
+button.flow-place { cursor: pointer; }
+button.flow-place:hover, button.flow-place:focus-visible { box-shadow: inset 0 0 0 1.5px currentColor; }
+.flow-place.uso { background: #ecebe2; color: #4f5a52; }
+.flow-city { margin-top: 1.1rem; padding-top: .95rem; border-top: 1px solid var(--line); }
+.flow-city h3 { display: flex; align-items: center; gap: .45rem; margin: 0 0 .7rem; font-size: 1rem; }
+.flow-city ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; }
+.flow-city li { display: flex; flex-direction: column; align-items: flex-start; gap: .45rem; background: var(--panel); border: 1px solid #e1e3d6; border-radius: .8rem; padding: .65rem .75rem; }
+.flow-city li p { margin: 0; font-size: .88rem; line-height: 1.45; }
+.flow-out { margin: .7rem 0 0; font-size: .86rem; line-height: 1.45; color: #4d5a50; background: #f1f0e6; border-radius: .7rem; padding: .55rem .75rem; }
+.memory-q { display: block; margin-top: .4rem; }
 .flow-arrow { flex: 0 0 5.8rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; text-align: center; }
 .flow-label { font-size: .72rem; font-weight: 760; color: #2f5d4c; background: #e5f0e3; border-radius: 999px; padding: .1rem .45rem; line-height: 1.25; }
 .flow-arrow svg { width: 100%; height: 1.3rem; overflow: visible; }
@@ -409,7 +423,9 @@ dialog .memory p { margin: 0; color: inherit; }
 @media (max-width: 900px) {
   .case-layout { grid-template-columns: 1fr; }
   .flow-steps { flex-direction: column; }
-  .flow-node { flex-direction: row; align-items: center; }
+  .flow-node { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .flow-text { flex: 1 1 10rem; }
+  .flow-tag { flex-direction: row; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
   .flow-arrow { flex: none; flex-direction: row; gap: .5rem; padding: .1rem 0; }
   .flow-arrow svg { width: 2.6rem; height: 1.3rem; transform: rotate(90deg); margin-block: .65rem; }
 }
@@ -620,6 +636,7 @@ button.m-arquivo[aria-pressed="true"] { border-color: var(--deep); background: #
 .caderno-home progress { width: 100%; margin-top: .3rem; accent-color: #c9932c; }
 .caderno-home .button { min-height: 40px; padding: .45rem .8rem; font-size: .85rem; }
 .tour-heading h2 small { margin-left: .4rem; font-family: system-ui, sans-serif; font-size: .8rem; font-weight: 720; letter-spacing: 0; color: var(--subtle); }
+@media (max-width: 560px) { .tour-heading h2 small { display: block; margin: .15rem 0 0; } .tour-heading .text-button { white-space: nowrap; } }
 .visited { display: grid; place-items: center; width: 1.15rem; height: 1.15rem; border-radius: 50%; background: #36745a; color: #fff; padding: .14rem; }
 .visited .icon { width: 100%; height: 100%; }
 
