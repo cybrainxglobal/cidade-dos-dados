@@ -107,15 +107,15 @@ const regraMudou = {
 };
 
 const lojasFeira = [
-  { nome: "Padaria do Marketing", icone: "bread", cor: "gold", tema: "campanhas, canais e cliques" },
-  { nome: "Açougue de Vendas", icone: "tag", cor: "peach", tema: "produtos, pedidos e horários" },
-  { nome: "Farmácia do Financeiro", icone: "receipt", cor: "mint", tema: "pagamentos, estornos e valores" }
+  { nome: "Vitrine do Marketing", icone: "cursor", cor: "gold", tema: "campanhas, canais e cliques" },
+  { nome: "Vitrine de Vendas", icone: "tag", cor: "peach", tema: "produtos, pedidos e horários" },
+  { nome: "Vitrine do Financeiro", icone: "receipt", cor: "mint", tema: "pagamentos, estornos e valores" }
 ];
 
 const filaLojas = [
   { quem: "📣 Bia, do Marketing", pergunta: "Qual campanha trouxe mais clientes para a barraca?", loja: 0 },
   { quem: "📱 Caio, das redes sociais", pergunta: "Quantas pessoas chegaram pelo link do Instagram?", loja: 0 },
-  { quem: "📊 Bia, do Marketing", pergunta: "Quanto custou cada clique da campanha?", loja: 0 },
+  { quem: "📊 Gui, do Marketing", pergunta: "Quanto custou cada clique da campanha?", loja: 0 },
   { quem: "🥖 Dona Lu", pergunta: "Qual pão vendeu mais no domingo?", loja: 1 },
   { quem: "🧺 Seu Zé, da barraca vizinha", pergunta: "Quantos pedidos cada barraca confirmou?", loja: 1 },
   { quem: "⏰ Rafa, gerente da feira", pergunta: "Em que horário a feira teve mais pedidos?", loja: 1 },
@@ -135,7 +135,7 @@ const camposVitrine = [
 ];
 
 const bairrosFeira = [
-  { nome: "Marketing", icone: "bread", cor: "gold", cuida: "campanhas e cliques" },
+  { nome: "Marketing", icone: "cursor", cor: "gold", cuida: "campanhas e cliques" },
   { nome: "Vendas", icone: "tag", cor: "peach", cuida: "pedidos e produtos" },
   { nome: "Financeiro", icone: "receipt", cor: "mint", cuida: "pagamentos e estornos" },
   { nome: "Prefeitura", icone: "building", cor: "blue", cuida: "a fila central", central: true }
@@ -174,7 +174,7 @@ const catalogoEstradas = [
 const credenciais = [
   { id: "visitante", nome: "Visitante da feira", detalhe: "Sem cadastro", porque: "Cancela fechada: visitante não pode ver pagamentos. A placa do catálogo mostra como pedir acesso ao Financeiro." },
   { id: "robo", nome: "Robô do Marketing", detalhe: "Permissão só para campanhas", porque: "Cancela fechada: o robô pode ver campanhas, não pagamentos. Cada um passa só por onde precisa." },
-  { id: "marina", nome: "Marina, analista de Vendas", detalhe: "Acesso aprovado pelo Financeiro", certo: true }
+  { id: "marina", nome: "Marina, a guia", detalhe: "Acesso aprovado pelo Financeiro, dono dos pagamentos", certo: true }
 ];
 
 const chavesEncontro = [
@@ -235,7 +235,7 @@ const missoes = {
       }
       const restantes = s.restantes.filter((id) => !s.ordem.includes(id));
       return `${passo(2, 2, "Ordene os rastros")}
-        <p class="m-instrucao">Toque nos rastros na ordem em que aconteceram. O primeiro já foi o mais fácil: alguém escolheu um pão.</p>
+        <p class="m-instrucao">Monte a linha do tempo: toque nos rastros do primeiro ao último, na ordem em que aconteceram.</p>
         <ol class="m-linha">${s.ordem.map((id) => { const g = gotasChuva.find((x) => x.id === id); return `<li class="${g.cor}">${icon(g.icone)}<span>${g.texto}</span><time>${g.hora}</time></li>`; }).join("")}
           ${restantes.length ? `<li class="m-vazio">?</li>` : ""}</ol>
         <div class="m-grade">${restantes.map((id) => { const g = gotasChuva.find((x) => x.id === id); return opcao("ordenar", id, `${colorIcon(g.icone, g.cor)}<span>${g.texto}</span>`); }).join("")}</div>`;
@@ -317,7 +317,7 @@ const missoes = {
     acao(s, acao, valor) {
       if (acao === "etiquetas") {
         s.etiquetas = !s.etiquetas;
-        if (s.etiquetas) acertou(s, "Agora sim! Fonte, data e conteúdo são metadados: as etiquetas que tornam o lago pesquisável.");
+        if (s.etiquetas) acertou(s, "Agora sim! Fonte, data e conteúdo são metadados: as etiquetas que permitem achar as coisas no lago.");
         return;
       }
       if (acao === "marcar") {
@@ -407,7 +407,7 @@ const missoes = {
   predio: {
     titulo: "O elevador do Lakehouse", icone: "building", cor: "mint",
     objetivo: "Leia o pedido de cada pessoa e leve o elevador ao andar certo.",
-    abertura: "Primeira pessoa na portaria! Para qual andar ela precisa ir?",
+    abertura: "Primeira pessoa na portaria! Lembre: no subsolo ficam os originais, no térreo os dados limpos e na cobertura os números prontos. Para qual andar ela vai?",
     pista: "Os originais continuam no subsolo: qualquer número pode ser conferido e recalculado sem pedir nada de novo.",
     dicas: [
       "Quem quer um número pronto vai para a cobertura (ouro).",
@@ -454,12 +454,12 @@ const missoes = {
   lojas: {
     titulo: "Balcão das vitrines", icone: "shop", cor: "gold",
     objetivo: "Mande cada pessoa da fila para a vitrine certa. Depois, monte a vitrine do Financeiro.",
-    abertura: "Fila no balcão! Leia a pergunta e escolha a loja que responde.",
+    abertura: "Fila no balcão! Leia a pergunta de cada pessoa e escolha a vitrine que responde.",
     pista: "O painel da Dona Lu lia as fichas cruas, direto do lago. A vitrine certa mostra os pedidos já tratados: 9.",
     dicas: [
-      "Campanha, canal ou clique? Padaria do Marketing.",
-      "Produto, pedido ou horário de venda? Açougue de Vendas.",
-      "Dinheiro, pagamento ou estorno? Farmácia do Financeiro.",
+      "Campanha, canal ou clique? Vitrine do Marketing.",
+      "Produto, pedido ou horário de venda? Vitrine de Vendas.",
+      "Dinheiro, pagamento ou estorno? Vitrine do Financeiro.",
       "Na vitrine do Financeiro, só entra o que ajuda a conferir pagamentos. Dado sensível fica de fora."
     ],
     iniciar: () => ({ fase: "fila", fila: shuffle(filaLojas).slice(0, 5), i: 0, campos: shuffle(camposVitrine.map((c) => c.nome)), marcados: [] }),
@@ -561,13 +561,13 @@ const missoes = {
 
   estradas: {
     titulo: "Rota até os pagamentos", icone: "route", cor: "rose",
-    objetivo: "Ache os pagamentos no catálogo, passe pela cancela e escolha onde os dados se encontram.",
+    objetivo: "Ache os pagamentos no catálogo, passe pela cancela e escolha a coluna que liga pedidos e pagamentos.",
     abertura: "Primeira placa: o catálogo. Digite o que procuramos ou escolha na lista.",
     pista: "Com catálogo, acesso autorizado e a chave id_pedido, pedidos e pagamentos se encontram: 9 vendas confirmadas.",
     dicas: [
       "Procure uma placa com dono, atualização recente e selo de certificado.",
       "A cancela só abre para quem tem permissão para ver pagamentos.",
-      "A chave do encontro precisa identificar um pedido só, sem confusão."
+      "A coluna do cruzamento precisa apontar para um pedido só, sem confusão."
     ],
     iniciar: () => ({ etapa: 0, busca: "", lista: shuffle(catalogoEstradas), creds: shuffle(credenciais), chaves: shuffle(chavesEncontro), cancela: "" }),
     view(s) {
@@ -594,7 +594,7 @@ const missoes = {
         <div class="m-lojas m-chaves">${s.chaves.map((c) => opcao("chave", c.nome, `${icon("route")}<strong>${c.nome}</strong>`)).join("")}</div>`;
     },
     trilha(s) {
-      const etapas = ["Placa: achar", "Cancela: autorizar", "Encontro: cruzar"];
+      const etapas = ["Placa: achar", "Cancela: autorizar", "Cruzamento: juntar"];
       return `<ol class="m-trilha">${etapas.map((e, i) => `<li class="${i < s.etapa ? "feito" : i === s.etapa ? "agora" : ""}">${e}</li>`).join("")}</ol>`;
     },
     resultados(s) {
@@ -628,19 +628,19 @@ const missoes = {
         }
         s.etapa = 2;
         s.cancela = "";
-        return acertou(s, "Cancela aberta! A Marina tem acesso aprovado pelo dono dos dados. Falta o ponto de encontro.");
+        return acertou(s, "Cancela aberta! Eu tenho acesso aprovado pelo dono dos dados. Agora, o cruzamento: onde as duas tabelas se encontram.");
       }
       if (acao === "chave") {
         const c = chavesEncontro.find((x) => x.nome === valor);
         if (!c.certo) return errou(s, c.porque);
-        concluir(s, "Encontro feito! Pedidos e pagamentos se cruzaram pelo id_pedido, sem cópias e com acesso autorizado. O Financeiro tinha razão: 9 vendas.");
+        concluir(s, "Cruzamento feito! Pedidos e pagamentos se encontraram pelo id_pedido, sem cópias e com acesso autorizado. O Financeiro tinha razão: 9 vendas.");
       }
     },
     final() {
       const linhas = ["201", "202", "203", "204", "205", "206", "207", "208", "209", "210"];
-      return `<div class="m-resultado"><strong>${icon("check")} Resultado do encontro</strong>
+      return `<div class="m-resultado"><strong>${icon("check")} Resultado do cruzamento</strong>
         <p>${linhas.map((id) => `<span class="m-chip ${id === "205" ? "fora" : "ok"}">#${id} ${id === "205" ? "estornado" : "pago"}</span>`).join("")}</p>
-        <p class="m-linhagem"><span>Caixa</span>${icon("arrow")}<span>Lago</span>${icon("arrow")}<span>Prateleira</span>${icon("arrow")}<span>Vitrine</span>${icon("arrow")}<span>Encontro</span></p></div>`;
+        <p class="m-linhagem"><span>Caixa</span>${icon("arrow")}<span>Lago</span>${icon("arrow")}<span>Prateleira</span>${icon("arrow")}<span>Vitrine</span>${icon("arrow")}<span>Cruzamento</span></p></div>`;
     }
   },
 
@@ -651,7 +651,7 @@ const missoes = {
     dicas: [
       "Cópias: quantas fichas chegaram em dobro no reenvio? Veja a pista do lago.",
       "Estornos: quantos pedidos tiveram o dinheiro devolvido? Veja a pista da chuva.",
-      "Na segunda parte, pense no macete de cada lugar: guardar, preparar, reunir, recortar, cuidar e conectar."
+      "Na segunda parte, lembre o macete: lago guarda, Warehouse confere, Lakehouse junta os dois, Mart recorta, Mesh dá dono e Fabric conecta."
     ],
     iniciar: () => ({ etapa: 0, conta: { copias: 0, estornos: 0, vendas: 12 }, feitos: shuffle(feitosResumo.map((_, i) => i)), escolhido: null, ligados: [] }),
     view(s) {

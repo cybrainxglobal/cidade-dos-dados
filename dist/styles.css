@@ -138,7 +138,7 @@ progress::-moz-progress-bar { background: #36745a; }
 .section-lead { margin-bottom: 1.4rem; }
 .section-lead h1 { font-size: clamp(3rem, 5vw, 5.35rem); margin: .65rem 0 .9rem; }
 .section-lead p { max-width: 42rem; color: var(--subtle); font-size: 1.05rem; }
-.cases, .quiz-shell { padding-block: clamp(2rem, 5vw, 4.5rem) 3rem; }
+.cases, .quiz-shell, .glossario { padding-block: clamp(2rem, 5vw, 4.5rem) 3rem; }
 .filter-list { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: 1rem; }
 .filter-chip { padding: .36rem .67rem; background: var(--panel); border: 1px solid var(--line); border-radius: 999px; font-size: .88rem; font-weight: 660; }
 .filter-chip[aria-pressed="true"], .filter-chip:hover { border-color: #9ebeaa; background: #e3ece0; }
@@ -656,4 +656,28 @@ button.m-arquivo[aria-pressed="true"] { border-color: var(--deep); background: #
   .gota { animation: none !important; top: var(--y); }
   .ceu::before, .esteira { animation: none !important; }
   .cabine, .cancela-barra { transition: none; }
+}
+
+/* Glossário da Marina */
+.termo { display: inline; border: 0; padding: 0; margin: 0; background: none; font: inherit; color: inherit; text-decoration: underline dotted #ae432a; text-decoration-thickness: 2px; text-underline-offset: .2em; cursor: help; }
+.termo:hover { color: var(--accent); background: #fcf0ca; border-radius: .2rem; }
+.glossario .section-lead h1 { font-size: clamp(2.5rem, 4.6vw, 4.6rem); }
+.glossario-busca { display: flex; align-items: center; gap: .5rem; max-width: 34rem; border: 1px solid #c5d4c3; border-radius: .8rem; background: #fff; padding: .1rem .8rem; margin-bottom: 1.4rem; }
+.glossario-busca:focus-within { outline: 3px solid #08725c; outline-offset: 2px; }
+.glossario-busca input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; padding: .7rem 0; outline: none; }
+.glossario-vazio { color: var(--subtle); margin-bottom: 1rem; }
+.glossario-grupo { margin-bottom: 1.8rem; }
+.glossario-grupo h2 { font-family: var(--serif); font-size: 1.55rem; font-weight: 600; margin-bottom: .7rem; }
+.glossario-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: .75rem; }
+.termo-card { border: 1px solid var(--line); border-radius: .9rem; background: var(--panel); padding: .9rem 1rem; scroll-margin: 6rem; transition: box-shadow .3s, border-color .3s; }
+.termo-card h3 { font-size: 1.05rem; margin-bottom: .3rem; }
+.termo-card p { font-size: .92rem; line-height: 1.5; color: #3e584b; }
+.termo-card p + p, dialog .termo-cidade, dialog .termo-exemplo { margin-top: .45rem; }
+.termo-cidade { background: #eef3e6; border-radius: .55rem; padding: .4rem .6rem; }
+.termo-exemplo { font-size: .88rem; }
+.termo-card.destaque { border-color: #ae432a; box-shadow: 0 0 0 3px #f3c7b4; }
+dialog .text-button { margin-top: .9rem; display: inline-flex; align-items: center; gap: .3rem; }
+.footer-link { border: 0; background: none; padding: 0; font: inherit; color: var(--deep); text-decoration: underline; text-underline-offset: .2em; }
+@media (max-width: 560px) {
+  .glossario-grade { grid-template-columns: 1fr; }
 }

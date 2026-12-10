@@ -14,8 +14,8 @@ const exercicios = {
   chamados: [
     { nivel: 1, tipo: "escolha", pergunta: "O morador abriu um chamado com foto pelo app. Onde esse chamado fica guardado para a equipe trabalhar?",
       opcoes: ["Nas tabelas do Dataverse", "No relatório do Power BI", "Na própria foto enviada", "No e-mail do síndico"],
-      dica: "Lembre do macete: balcão, fichário e painel.",
-      explicacao: "O Power Apps é o balcão de atendimento. Quem guarda o registro, ligado ao prédio e ao técnico, é o Dataverse — o fichário." },
+      dica: "Lembre do macete: balcão, fichário e vitrine.",
+      explicacao: "O Power Apps é o balcão de atendimento. Quem guarda o registro, ligado ao prédio e ao técnico, é o Dataverse: o fichário. O Power BI é só a vitrine." },
     { nivel: 1, tipo: "associar", pergunta: "Ligue cada ferramenta ao papel dela neste caso.",
       pares: [["Power Apps", "Balcão onde o morador abre o chamado"], ["Dataverse", "Fichário com chamados, prédios e técnicos"], ["Power BI", "Painel com o tempo médio por prédio"]],
       dica: "Pense na ordem: alguém pede, alguém guarda, alguém mostra.",
@@ -93,7 +93,7 @@ const exercicios = {
     { nivel: 1, tipo: "escolha", pergunta: "Qual é a diferença mais útil entre estoque.xlsx e entregas.csv?",
       opcoes: ["O XLSX pode ter várias abas; o CSV costuma ser uma tabela em texto", "O CSV guarda só fotos e o XLSX guarda só números", "Os dois são lidos exatamente do mesmo jeito", "O XLSX não pode ser aberto pelo Power Query"],
       dica: "Abra um CSV no bloco de notas: o que você vê?",
-      explicacao: "O formato muda a leitura: no XLSX é preciso escolher a aba; no CSV, o separador e a codificação." },
+      explicacao: "O formato muda a leitura: no XLSX é preciso escolher a aba; no CSV, saber qual sinal separa as colunas (vírgula ou ponto e vírgula) e como os acentos foram gravados." },
     { nivel: 1, tipo: "vf", pergunta: "Verdadeiro ou falso sobre as planilhas da padaria?",
       afirmacoes: [["O código “00123” pode virar “123” se for lido como número", true], ["Caixa e quilo podem ser somados direto se o produto for o mesmo", false], ["O Power Query pode ler arquivos de uma pasta do SharePoint", true], ["A data 03/04 pode ser 3 de abril ou 4 de março, dependendo do padrão", true]],
       dica: "Pense em unidades diferentes e em formatos de data de outros países.",
@@ -157,14 +157,14 @@ const exercicios = {
       opcoes: ["Se a API devolveu a primeira página, todas as entregas já foram consultadas", "Guardar o horário da coleta ajuda a saber se o dado está atualizado", "Uma falha registrada é melhor do que um silêncio", "O mesmo evento pode chegar duas vezes se a consulta for repetida"],
       dica: "Lembre que a resposta pode vir em várias páginas.",
       explicacao: "Respostas paginadas exigem percorrer todas as páginas. Ler só a primeira deixa entregas de fora sem nenhum aviso." },
-    { nivel: 3, tipo: "escolha", pergunta: "A transportadora registra horários em UTC e a loja usa o horário de Brasília (UTC−3). Uma entrega aparece às 14h no sistema da transportadora. Que horas eram para a loja?",
+    { nivel: 3, tipo: "escolha", pergunta: "A transportadora registra horários em UTC (a hora de referência mundial) e a loja usa o horário de Brasília, que fica 3 horas atrás. Uma entrega aparece às 14h no sistema da transportadora. Que horas eram para a loja?",
       opcoes: ["11h", "14h", "17h", "Não é possível saber"],
       explicacao: "Brasília está 3 horas atrás do UTC: 14h UTC = 11h em Brasília. Sem converter fusos, a loja veria entregas “no futuro” ou atrasos falsos." },
     { nivel: 3, tipo: "multipla", pergunta: "A integração parou de trazer entregas há 6 horas, mas o painel não mostrou erro. Marque o que teria ajudado a perceber antes.",
       opcoes: [["Mostrar no painel a hora da última coleta bem-sucedida", true], ["Alertar quando nenhuma resposta nova chega no intervalo esperado", true], ["Registrar as falhas de cada chamada à API", true], ["Esconder entregas sem atualização para o painel ficar limpo", false], ["Repetir o último dado conhecido como se fosse novo", false]],
       explicacao: "Dado desatualizado parece dado certo. Mostrar a última atualização e alertar sobre silêncio torna a falha visível." },
     { nivel: 3, tipo: "ordenar", pergunta: "Ordene o trabalho da integração a cada hora.",
-      itens: ["Chamar a API com as credenciais autorizadas", "Percorrer todas as páginas da resposta", "Guardar a resposta original com a hora da coleta", "Remover eventos repetidos por rastreio e horário", "Atualizar a situação mais recente de cada pedido"],
+      itens: ["Chamar a API com a chave de acesso autorizada", "Percorrer todas as páginas da resposta", "Guardar a resposta original com a hora da coleta", "Remover eventos repetidos por rastreio e horário", "Atualizar a situação mais recente de cada pedido"],
       explicacao: "Coletar tudo, guardar o original, limpar e só então atualizar a situação. Guardar antes de limpar permite refazer o tratamento." }
   ],
 
@@ -250,7 +250,7 @@ const exercicios = {
   prazos: [
     { nivel: 1, tipo: "escolha", pergunta: "O que a equipe definiu no modelo semântico do Power BI para todos os relatórios usarem?",
       opcoes: ["A regra do que é “entregue no prazo”", "A cor das barras do gráfico", "A senha de cada oficina", "O tamanho da fonte do título"],
-      dica: "Lembre do macete: o modelo combina a régua.",
+      dica: "Lembre do macete: uma régua só para todo mundo.",
       explicacao: "O modelo semântico guarda as regras de cálculo. Todos os relatórios usam a mesma régua e os números batem." },
     { nivel: 1, tipo: "vf", pergunta: "Verdadeiro ou falso sobre o painel de prazos?",
       afirmacoes: [["Se cada relatório calcula “no prazo” de um jeito, os números podem não bater", true], ["Mostrar a data da última atualização ajuda o gerente a confiar no número", true], ["Filtrar por região muda a regra de “no prazo”", false], ["Uma medida definida uma vez pode ser usada em vários relatórios", true]],
@@ -280,7 +280,7 @@ const exercicios = {
       explicacao: "Quando a régua muda, a comparação só é justa se os dois períodos forem medidos com a mesma régua." },
     { nivel: 3, tipo: "multipla", pergunta: "Marque o que deve aparecer junto do indicador para o gerente confiar nele.",
       opcoes: [["Data e hora da última atualização", true], ["Definição de “no prazo” em linguagem simples", true], ["Quantidade de ordens consideradas", true], ["Lista de senhas das oficinas", false], ["Só o número, sem explicação, para não confundir", false]],
-      explicacao: "Atualização, definição e tamanho da base são o “rótulo nutricional” do indicador." },
+      explicacao: "Atualização, definição e quantidade de ordens são como o rótulo de um alimento: dizem o que tem dentro do número." },
     { nivel: 3, tipo: "ordenar", pergunta: "Ordene a criação do indicador de prazo.",
       itens: ["Combinar com Atendimento o que é “no prazo”", "Preparar as tabelas de ordens e prazos", "Criar a medida no modelo semântico", "Testar a medida com casos conhecidos", "Publicar o relatório com filtros por região"],
       explicacao: "Definição de negócio primeiro, depois dados, cálculo, teste e publicação. Testar com casos conhecidos (como OS-2 e OS-4) pega erros de regra." }
@@ -345,7 +345,7 @@ const exercicios = {
       explicacao: "Cada área tem perguntas próprias. Data Marts separados entregam a cada uma as medidas certas, com nomes claros." },
     { nivel: 2, tipo: "tabela", pergunta: "Pedidos de março para um total em reais. Clique nas linhas que NÃO podem ser somadas como estão.",
       colunas: ["Pedido", "Item", "Valor", "Moeda"],
-      linhas: [["4500-10", "1", "12.000", "BRL"], ["4500-10", "2", "3.000", "BRL"], ["4500-11", "1", "5.000", "USD"], ["4500-12", "1", "8.000", "BRL"], ["4500-12", "1", "8.000", "BRL"]],
+      linhas: [["4500-10", "1", "12.000", "Real"], ["4500-10", "2", "3.000", "Real"], ["4500-11", "1", "5.000", "Dólar"], ["4500-12", "1", "8.000", "Real"], ["4500-12", "1", "8.000", "Real"]],
       marcar: [2, [3, 4]],
       dica: "Cuidado: pedido repetido com item diferente é normal.",
       explicacao: "4500-10 tem dois itens diferentes — as duas linhas valem. 4500-11 está em dólar e precisa de conversão. 4500-12 item 1 aparece duas vezes: duplicata." },
@@ -395,7 +395,7 @@ const exercicios = {
       dica: "Primeiro trazer, depois arrumar, por fim entender.",
       explicacao: "Integrar traz os dados, alinhar coloca na mesma régua e analisar responde à pergunta do negócio." },
     { nivel: 3, tipo: "escolha", pergunta: "Marketing aparece 40% acima do orçamento em março e 40% abaixo em abril. Qual hipótese verificar primeiro?",
-      opcoes: ["Um lançamento caiu no mês errado (competência × pagamento)", "Marketing gastou demais e depois cortou tudo", "O SAP soma os meses alternados", "A planilha tem fórmulas coloridas"],
+      opcoes: ["Um lançamento caiu no mês errado (mês do serviço × mês do pagamento)", "Marketing gastou demais e depois cortou tudo", "O SAP soma os meses alternados", "A planilha tem fórmulas coloridas"],
       explicacao: "Desvios que se compensam em meses vizinhos costumam indicar lançamentos no mês errado, por exemplo pela data de pagamento em vez da data do serviço." },
     { nivel: 3, tipo: "multipla", pergunta: "O diretor quer editar o orçamento direto no painel. Marque os riscos e cuidados.",
       opcoes: [["Perder o histórico de quem mudou o quê", true], ["Criar duas versões do orçamento, no painel e na planilha", true], ["Definir uma única fonte oficial do orçamento", true], ["O painel ficar mais colorido", false], ["O SAP passar a registrar menos lançamentos", false]],
@@ -437,8 +437,8 @@ const exercicios = {
       opcoes: ["Se todos os sensores enviaram dados o dia todo", "Se o festival foi cancelado por chuva", "Se o Athena estava em manutenção no domingo", "Se o bucket tem nome em português"],
       explicacao: "Quando o número contraria tudo o que se espera, verifique primeiro a coleta. Um sensor parado parece queda de público." },
     { nivel: 3, tipo: "multipla", pergunta: "Os arquivos crescem 2 GB por dia e as consultas ficaram lentas e caras. Marque o que ajuda.",
-      opcoes: [["Organizar os arquivos em pastas por data (particionar)", true], ["Usar um formato colunar, como Parquet", true], ["Filtrar pela data na consulta", true], ["Juntar tudo em um único arquivo gigante", false], ["Consultar sempre o histórico inteiro", false]],
-      explicacao: "Partições e formato colunar deixam o Athena ler só o necessário. É o caminho que leva do lago ao Lakehouse." },
+      opcoes: [["Organizar os arquivos em pastas por data (particionar)", true], ["Usar um formato que guarda coluna por coluna (colunar, como Parquet)", true], ["Filtrar pela data na consulta", true], ["Juntar tudo em um único arquivo gigante", false], ["Consultar sempre o histórico inteiro", false]],
+      explicacao: "Com pastas por data, o Athena pula os dias que não interessam. Com o formato colunar, lê só as colunas usadas na pergunta. Menos leitura, consulta mais rápida e mais barata: é o caminho que leva do lago ao Lakehouse." },
     { nivel: 3, tipo: "ordenar", pergunta: "Ordene o fluxo dos dados do sensor.",
       itens: ["O sensor registra a passagem", "O evento é enviado e guardado no S3", "Uma rotina remove reenvios e marca falhas", "O Athena consulta os eventos tratados", "O parque planeja a escala da recepção"],
       explicacao: "Coleta, armazenamento, tratamento, consulta e decisão — o mesmo caminho da chuva até a loja na Cidade dos Dados." }
@@ -471,7 +471,7 @@ const exercicios = {
     { nivel: 2, tipo: "incorreta", pergunta: "Encontre a afirmação INCORRETA.",
       opcoes: ["No Data Mesh não é preciso nenhuma regra em comum entre as equipes", "Cada domínio cuida da qualidade dos dados que publica", "Um produto de dados deve ter descrição e responsável", "Outras áreas podem pedir acesso ao conjunto publicado"],
       dica: "Como as equipes cruzam dados sem nada em comum?",
-      explicacao: "O Mesh combina autonomia com regras comuns (governança federada), como identificadores e padrões de publicação." },
+      explicacao: "O Mesh combina autonomia com regras comuns, como o mesmo identificador e o mesmo jeito de publicar. Esse acordo entre bairros se chama governança federada." },
     { nivel: 3, tipo: "escolha", pergunta: "A oficina de Recife tem 98% de comparecimento; a média da rede é 75%. Qual é a explicação mais provável para um número tão alto?",
       opcoes: ["Recife registra o agendamento só quando o cliente chega", "Os clientes de Recife quase nunca faltam", "O BigQuery arredonda para cima em Recife", "Recife tem mais oficinas que as outras cidades"],
       explicacao: "Números bons demais pedem investigação do processo. Se a agenda nasce na chegada, faltas nunca aparecem." },
@@ -480,7 +480,7 @@ const exercicios = {
       explicacao: "Produto de dados tem definição, dono, atualização e caminho de acesso — não é uma cópia aberta de tudo." },
     { nivel: 3, tipo: "ordenar", pergunta: "Ordene a criação do produto de dados.",
       itens: ["Operações define o que é visita atendida", "As oficinas enviam arquivos e eventos", "Os dados são tratados e organizados no BigQuery", "O conjunto é documentado e publicado no catálogo", "Outras áreas pedem acesso e consomem os dados"],
-      explicacao: "Definição primeiro, depois coleta, tratamento, publicação e consumo. O catálogo é a estrada que leva os outros bairros até o dado." }
+      explicacao: "Definição primeiro, depois coleta, tratamento, publicação e consumo. O catálogo é a placa que leva os outros bairros até o dado." }
   ],
 
   pix: [
@@ -527,7 +527,7 @@ const exercicios = {
     { nivel: 1, tipo: "escolha", pergunta: "Pela LGPD, informações sobre a saúde de um paciente são:",
       opcoes: ["Dados pessoais sensíveis, que pedem cuidado extra", "Dados públicos, que qualquer pessoa pode ver", "Dados sem valor, que podem ser apagados", "Dados da empresa, e não do paciente"],
       dica: "A LGPD tem uma categoria especial para saúde, religião, biometria...",
-      explicacao: "Dados de saúde são sensíveis: o uso exige base legal adequada e cuidados extras de acesso e segurança." },
+      explicacao: "Dados de saúde são sensíveis: só podem ser usados nas situações que a lei permite e pedem cuidado extra de acesso e segurança." },
     { nivel: 1, tipo: "vf", pergunta: "Verdadeiro ou falso?",
       afirmacoes: [["Para medir faltas por especialidade, não é preciso o nome do paciente", true], ["Qualquer funcionário da clínica pode abrir qualquer prontuário", false], ["Registrar quem acessou os dados ajuda a proteger o paciente", true], ["Usar só os dados necessários para a finalidade é um princípio da LGPD", true]],
       dica: "Acesso deve seguir a função de cada pessoa.",
@@ -546,7 +546,7 @@ const exercicios = {
     { nivel: 2, tipo: "incorreta", pergunta: "Encontre a afirmação INCORRETA.",
       opcoes: ["Trocar o nome por um código torna o dado anônimo e livre da LGPD", "Um código no lugar do nome (pseudonimização) reduz a exposição", "Se é possível voltar do código para a pessoa, o dado continua sendo pessoal", "Mostrar só totais por especialidade expõe menos os pacientes"],
       dica: "A clínica ainda tem a tabela que liga o código ao nome?",
-      explicacao: "Pseudonimizar reduz riscos, mas o dado continua pessoal enquanto for possível reidentificar a pessoa. Anonimização exige que isso não seja possível por meios razoáveis." },
+      explicacao: "Trocar o nome por um código (pseudonimizar) reduz riscos, mas o dado continua pessoal enquanto der para descobrir quem é a pessoa. Só é anônimo quando isso não é mais possível por meios razoáveis." },
     { nivel: 2, tipo: "associar", pergunta: "Ligue cada perfil ao que ele pode ver.",
       pares: [["Recepção autorizada", "A agenda completa do paciente"], ["Gestão", "Taxas de falta por especialidade"], ["Registro de acessos", "Quem abriu cada ficha e quando"]],
       dica: "Cada um vê o necessário para o seu trabalho.",
@@ -559,6 +559,6 @@ const exercicios = {
       explicacao: "Agregação, acesso por perfil e prazo de guarda protegem os pacientes e ainda respondem à pergunta da gestão." },
     { nivel: 3, tipo: "ordenar", pergunta: "Ordene a criação do painel respeitando a LGPD.",
       itens: ["Definir a finalidade: reduzir faltas", "Listar só os dados necessários para isso", "Pseudonimizar ou agregar os dados", "Definir quem acessa cada visão", "Publicar o painel e acompanhar os acessos"],
-      explicacao: "Privacidade desde a concepção: a finalidade vem antes de qualquer coleta ou ferramenta." }
+      explicacao: "Privacidade desde o começo do projeto: primeiro se define para que o dado serve, depois o que coletar e só então a ferramenta." }
   ]
 };

@@ -45,7 +45,7 @@ const main = document.querySelector("#view");
 const tour = document.querySelector("#tour");
 const dialog = document.querySelector("#dialog");
 const placeList = paradas.filter((stop) => stop.termo);
-const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio", "quiz"];
+const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio", "quiz", "glossario"];
 const caseIds = cenarios.map((entry) => entry.id);
 const questionsById = new Map(questions.map((q) => [q.id, q]));
 const QUIZ_KEY = "cidade-dos-dados-quiz-v2";
@@ -62,6 +62,7 @@ function readRoute() {
 }
 
 function go(id) {
+  if (dialog.open) dialog.close();
   if (locationId === id) return;
   history.pushState(null, "", "#" + id);
   locationId = id;
@@ -77,13 +78,14 @@ function render(move = false) {
     if (active) entry.setAttribute("aria-current", "page");
     else entry.removeAttribute("aria-current");
   });
-  tour.hidden = ["quiz", "cenarios", "desafio"].includes(locationId) || Boolean(caseEntry);
+  tour.hidden = ["quiz", "cenarios", "desafio", "glossario"].includes(locationId) || Boolean(caseEntry);
   if (!tour.hidden) tour.innerHTML = renderTour();
   if (locationId === "mapa") main.innerHTML = renderHome();
   else if (locationId === "cenarios") main.innerHTML = renderCases();
   else if (locationId === "desafio") main.innerHTML = renderChallenge();
   else if (caseEntry) main.innerHTML = renderCase(caseEntry);
   else if (locationId === "quiz") main.innerHTML = renderQuiz();
+  else if (locationId === "glossario") main.innerHTML = renderGlossario();
   else main.innerHTML = renderStop(paradas[stopIndex], stopIndex);
   if (move) {
     window.scrollTo(0, 0);
@@ -143,7 +145,7 @@ const memoria = (texto, pergunta) => `<div class="memory">${icon("bulb")}<p><str
 
 // Diagrama do cenário: caixas ligadas por setas, com o que viaja em cada trecho
 // e o lugar da cidade que cada caixa representa.
-function renderFlow(entry) {
+function renderFlow(entry, usados = new Set()) {
   return `<figure class="flow">
     <figcaption>${icon("route")} Fluxo dos dados <span>siga as setas: de onde o dado nasce até quem decide. A etiqueta de cada etapa mostra o lugar dela na cidade.</span></figcaption>
     <ol class="flow-steps">${entry.fluxo.map(([name, detail, glyph], i) => `<li class="flow-node">
@@ -154,7 +156,7 @@ function renderFlow(entry) {
         <svg viewBox="0 0 64 20" aria-hidden="true"><path class="flow-line" d="M2 10h52"/><path class="flow-head" d="m50 3 10 7-10 7z"/></svg></li>` : ""}`).join("")}</ol>
     <div class="flow-city">
       <h3>${icon("flag")} Os conceitos da cidade neste fluxo</h3>
-      <ul>${entry.cidade.map(([id, texto]) => `<li>${seloLugar(id)}<p>${texto}</p></li>`).join("")}</ul>
+      <ul>${entry.cidade.map(([id, texto]) => `<li>${seloLugar(id)}<p>${comGlossario(texto, usados, 2)}</p></li>`).join("")}</ul>
       ${entry.fora ? `<p class="flow-out"><strong>E os outros lugares?</strong> ${entry.fora}</p>` : ""}
     </div>
   </figure>`;
@@ -204,7 +206,7 @@ function renderStop(stop, index) {
       <div class="eyebrow">${icon(stop.icon)} ${stop.termo || stop.lugar}</div>
       <h1 tabindex="-1">${stop.titulo}<span class="title-dot">.</span></h1>
       ${guide(stop.guia)}
-      <p class="scene-explanation">${stop.explicacao}</p>
+      <p class="scene-explanation">${comGlossario(stop.explicacao)}</p>
       ${memoria(stop.macete, stop.pergunta)}
       <button class="text-button info-button" type="button" data-detail="${stop.id}">${icon("info")} Entender a fundo</button>
       <div class="scene-actions">
@@ -272,6 +274,7 @@ function renderCase(entry) {
   const index = cenarios.indexOf(entry);
   const prev = cenarios[index - 1];
   const next = cenarios[index + 1];
+  const usados = new Set();
   return `<section class="case-page">
     <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} Todos os cenários</button>
     <div class="case-hero">
@@ -279,11 +282,11 @@ function renderCase(entry) {
       <h1 tabindex="-1">${entry.titulo}<span class="title-dot">.</span></h1>
       <p class="case-problem"><strong>O problema:</strong> ${entry.problema}</p>
     </div>
-    ${renderFlow(entry)}
+    ${renderFlow(entry, usados)}
     <div class="case-layout">
       <section class="case-story" aria-labelledby="story-title">
         <h2 id="story-title">O trajeto, passo a passo</h2>
-        <ol class="case-path">${entry.percurso.map(([stage, story]) => `<li><strong>${stage}</strong><p>${story}</p></li>`).join("")}</ol>
+        <ol class="case-path">${entry.percurso.map(([stage, story]) => `<li><strong>${stage}</strong><p>${comGlossario(story, usados, 2)}</p></li>`).join("")}</ol>
         ${memoria(entry.macete)}
         ${docs(entry.url)}
       </section>
@@ -319,15 +322,27 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const d = button.dataset;
-  if (d.go) return go(d.go);
+  if (d.go) {
+    go(d.go);
+    const alvo = d.ancora && document.getElementById(d.ancora);
+    if (alvo) {
+      alvo.scrollIntoView({ block: "center" });
+      alvo.classList.add("destaque");
+    }
+    return;
+  }
+  if (d.termo) {
+    const termo = glossario.find((g) => g.id === d.termo);
+    return openDialog(`${icon("bulb")} Glossário da Marina`, termo.termo, `${explicacaoTermo(termo)}<button type="button" class="text-button" data-go="glossario" data-ancora="g-${termo.id}">${icon("arrow")} Ver todas as palavras</button>`);
+  }
   if (d.detail) {
     const stop = paradas.find((s) => s.id === d.detail);
-    return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${stop.fundo}</p>${memoria(stop.macete, stop.pergunta)}`);
+    return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${comGlossario(stop.fundo)}</p>${memoria(stop.macete, stop.pergunta)}`);
   }
   if ("tool" in d) {
     const stop = paradas.find((s) => s.id === locationId);
     const [vendor, title, description, example, caution, url] = stop.ferramentas[Number(d.tool)];
-    return openDialog(vendor, title, `<p>${description}</p><h3>Na feira</h3><p>${example}</p><h3>O que você precisa combinar</h3><p>${caution}</p>${docs(url)}`);
+    return openDialog(vendor, title, `<p>${comGlossario(description)}</p><h3>Na feira</h3><p>${example}</p><h3>O que você precisa combinar</h3><p>${caution}</p>${docs(url)}`);
   }
   if (d.filter) {
     caseFilter = d.filter;
@@ -440,7 +455,7 @@ function answerQuiz(answer) {
 function quizFeedback(q, answer) {
   const stop = paradas.find((s) => s.id === q.topic);
   const review = answer === 0 ? "" : `<button type="button" class="text-button" data-go="${stop.id}">Rever a parada ${stop.termo}</button>`;
-  return `<div class="answer-feedback ${answer === 0 ? "good" : "review"}"><strong>${answer === 0 ? "Você acertou!" : "Resposta certa: " + q.options[0]}</strong><p>${q.reason}</p>${review}</div>`;
+  return `<div class="answer-feedback ${answer === 0 ? "good" : "review"}"><strong>${answer === 0 ? "Você acertou!" : "Resposta certa: " + q.options[0]}</strong><p>${comGlossario(q.reason)}</p>${review}</div>`;
 }
 
 function renderQuiz() {

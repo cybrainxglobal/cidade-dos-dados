@@ -339,7 +339,7 @@ function finalizarExercicio(acertou) {
   const ultimo = treino.pos + 1 >= treino.fila.length;
   raiz.querySelector(".ex-feedback").innerHTML = `<div class="answer-feedback ${acertou ? "good" : "review"}">
       <strong>${acertou ? `Muito bem! +${ganho} pontos` : "Não foi dessa vez. Veja a resposta certa:"}</strong>
-      <p>${at.ex.explicacao}</p>${textoGabarito(at.ex)}</div>`;
+      <p>${comGlossario(at.ex.explicacao)}</p>${textoGabarito(at.ex)}</div>`;
   raiz.querySelector(".ex-actions").innerHTML = `<button type="button" class="button primary" data-train-next>${ultimo ? "Ver resultado" : "Próximo exercício"}</button>`;
   document.querySelector(".trainer .score").textContent = `${treino.pontos} pts`;
   raiz.querySelector("[data-train-next]").focus({ preventScroll: true });
