@@ -442,5 +442,8 @@ Object.assign(TEXTOS, {
   "Na AWS:": ["In AWS:", "En AWS:"],
   "Nos dados:": ["In the data:", "En los datos:"],
   "todos os percursos rodando ao mesmo tempo, como numa empresa de verdade.": ["all the routes running at the same time, like in a real company.", "todos los recorridos funcionando al mismo tiempo, como en una empresa de verdad."],
-  "todos os percursos ao mesmo tempo": ["all routes at once", "todos los recorridos a la vez"]
+  "todos os percursos ao mesmo tempo": ["all routes at once", "todos los recorridos a la vez"],
+  "Por onde os dados passam?": ["Which way does the data go?", "¿Por dónde pasan los datos?"],
+  "A linha pontilhada na maquete mostra o outro caminho. As etapas se correspondem: troque de caminho a qualquer momento para comparar.": ["The dotted line on the model shows the other path. The steps match up: switch paths at any time to compare.", "La línea punteada en la maqueta muestra el otro camino. Las etapas se corresponden: cambia de camino en cualquier momento para comparar."],
+  "Por dentro": ["Inside", "Por dentro"]
 });
