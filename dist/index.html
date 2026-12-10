@@ -8,46 +8,70 @@
   <title>Cidade dos Dados — O mistério dos 12 pedidos</title>
   <link rel="icon" href="assets/bussola.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
-  <script defer src="conteudo.js"></script>
-  <script defer src="perguntas.js"></script>
-  <script defer src="exercicios.js"></script>
-  <script defer src="treino.js"></script>
-  <script defer src="missoes.js"></script>
-  <script defer src="glossario.js"></script>
-  <script defer src="mapamental.js"></script>
-  <script defer src="cidade3d.js"></script>
-  <script defer src="app.js"></script>
+  <script>
+    // Escolhe o idioma (português, inglês ou espanhol) e carrega os textos dele.
+    // Ordem: ?lang=en na URL (fica salvo), depois a escolha salva nas bandeiras, depois português.
+    (function () {
+      var idiomas = ["pt", "en", "es"], chave = "cidade-dos-dados-idioma", idioma = "pt";
+      try {
+        var pedido = new URLSearchParams(location.search).get("lang");
+        var salvo = localStorage.getItem(chave);
+        if (idiomas.indexOf(pedido) >= 0) { idioma = pedido; localStorage.setItem(chave, pedido); }
+        else if (idiomas.indexOf(salvo) >= 0) idioma = salvo;
+      } catch (e) {}
+      window.IDIOMA = idioma;
+      document.documentElement.lang = { pt: "pt-BR", en: "en", es: "es" }[idioma];
+      var d = "dados/" + idioma + "/";
+      var arquivos = ["textos.js"].concat(idioma === "pt" ? [] : ["traducoes.js"], [
+        d + "conteudo.js", d + "perguntas.js", d + "exercicios.js", "treino.js",
+        d + "missoes.js", "missoes.js", d + "glossario.js", "glossario.js",
+        d + "mapamental.js", "mapamental.js", d + "cidade3d.js", "cidade3d.js", "app.js"
+      ]);
+      document.write(arquivos.map(function (a) { return '<script defer src="' + a + '"><\/script>'; }).join(""));
+    })();
+  </script>
 </head>
 <body>
-  <a class="skip" href="#principal">Pular para o conteúdo</a>
+  <a class="skip" href="#principal" data-t>Pular para o conteúdo</a>
   <header class="site-header">
     <div class="header-inner">
       <button class="brand" type="button" data-go="mapa">
         <img src="assets/bussola.svg" alt="" width="38" height="38">
-        <span>Cidade dos Dados</span>
+        <span data-t>Cidade dos Dados</span>
       </button>
-      <nav class="header-nav" aria-label="Navegação principal">
-        <button type="button" data-go="mapa" id="nav-mapa">Mapa da cidade</button>
-        <button type="button" data-go="cenarios" id="nav-cenarios">Cenários</button>
+      <nav class="header-nav" aria-label="Navegação principal" data-t-aria>
+        <button type="button" data-go="mapa" id="nav-mapa" data-t>Mapa da cidade</button>
+        <button type="button" data-go="cenarios" id="nav-cenarios" data-t>Cenários</button>
         <button type="button" data-go="quiz" id="nav-quiz">Quiz <span class="quiz-total">300</span></button>
-        <button type="button" data-go="glossario" id="nav-glossario">Glossário</button>
-        <button type="button" data-go="mapa-mental" id="nav-mapa-mental">Mapa mental</button>
-        <button type="button" data-go="cidade-3d" id="nav-cidade-3d">Cidade 3D</button>
+        <button type="button" data-go="glossario" id="nav-glossario" data-t>Glossário</button>
+        <button type="button" data-go="mapa-mental" id="nav-mapa-mental" data-t>Mapa mental</button>
+        <button type="button" data-go="cidade-3d" id="nav-cidade-3d" data-t>Cidade 3D</button>
       </nav>
+      <div class="idiomas" role="group" aria-label="Idioma" data-t-aria>
+        <button type="button" data-idioma="pt" lang="pt-BR" title="Português" aria-label="Português" aria-pressed="false">
+          <svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#1f9e48"/><path d="M15 2.4 27.4 10 15 17.6 2.6 10z" fill="#f7d417"/><circle cx="15" cy="10" r="4.6" fill="#24418f"/><path d="M10.6 9.1q4.8-1.5 8.8 1.5" stroke="#fff" stroke-width=".9" fill="none"/></svg>
+        </button>
+        <button type="button" data-idioma="en" lang="en" title="English" aria-label="English" aria-pressed="false">
+          <svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#fff"/><path d="M0 0h30v1.54H0zM0 3.08h30v1.54H0zM0 6.15h30v1.54H0zM0 9.23h30v1.54H0zM0 12.31h30v1.54H0zM0 15.38h30v1.54H0zM0 18.46h30v1.54H0z" fill="#b22234"/><rect width="13" height="10.77" fill="#3c3b6e"/><g fill="#fff"><circle cx="2.2" cy="2" r=".6"/><circle cx="5.1" cy="2" r=".6"/><circle cx="8" cy="2" r=".6"/><circle cx="10.9" cy="2" r=".6"/><circle cx="3.6" cy="4.2" r=".6"/><circle cx="6.5" cy="4.2" r=".6"/><circle cx="9.4" cy="4.2" r=".6"/><circle cx="2.2" cy="6.4" r=".6"/><circle cx="5.1" cy="6.4" r=".6"/><circle cx="8" cy="6.4" r=".6"/><circle cx="10.9" cy="6.4" r=".6"/><circle cx="3.6" cy="8.6" r=".6"/><circle cx="6.5" cy="8.6" r=".6"/><circle cx="9.4" cy="8.6" r=".6"/></g></svg>
+        </button>
+        <button type="button" data-idioma="es" lang="es" title="Español" aria-label="Español" aria-pressed="false">
+          <svg viewBox="0 0 30 20" aria-hidden="true"><rect width="30" height="20" fill="#aa151b"/><rect y="5" width="30" height="10" fill="#f1bf00"/></svg>
+        </button>
+      </div>
     </div>
   </header>
   <main id="principal" class="shell">
     <div id="view"></div>
-    <nav id="tour" class="tour" aria-label="Paradas do passeio"></nav>
+    <nav id="tour" class="tour" aria-label="Paradas do passeio" data-t-aria></nav>
   </main>
   <footer class="site-footer">
-    <span>Cidade dos Dados</span>
-    <span>Um passeio por uma feira fictícia com a guia Marina.</span>
-    <button type="button" class="footer-link" data-go="glossario">Palavra difícil? Veja o glossário</button>
-    <button type="button" class="footer-link" data-go="mapa-mental">Trilha completa no mapa mental</button>
+    <span data-t>Cidade dos Dados</span>
+    <span data-t>Um passeio por uma feira fictícia com a guia Marina.</span>
+    <button type="button" class="footer-link" data-go="glossario" data-t>Palavra difícil? Veja o glossário</button>
+    <button type="button" class="footer-link" data-go="mapa-mental" data-t>Trilha completa no mapa mental</button>
   </footer>
   <dialog id="dialog" aria-labelledby="dialog-title">
-    <form method="dialog" class="dialog-close"><button aria-label="Fechar explicação" value="fechar">×</button></form>
+    <form method="dialog" class="dialog-close"><button aria-label="Fechar explicação" value="fechar" data-t-aria>×</button></form>
     <div id="dialog-content"></div>
   </dialog>
   <!-- Imagens usadas pelo JavaScript. Ficam declaradas aqui para que o endereço seja
@@ -57,6 +81,6 @@
     <img id="asset-marina" src="assets/marina.jpg" alt="">
     <img id="asset-bussola" src="assets/bussola.svg" alt="">
   </div>
-  <noscript><p class="noscript">Ative o JavaScript para explorar o mapa e responder ao quiz.</p></noscript>
+  <noscript><p class="noscript">Ative o JavaScript para explorar o mapa e responder ao quiz. · Enable JavaScript to explore the map and play the quiz. · Activa JavaScript para explorar el mapa y jugar el quiz.</p></noscript>
 </body>
 </html>

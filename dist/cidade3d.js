@@ -135,29 +135,29 @@ function rotaY3(cx, cz, ang) {
 
 // ---------- Lugares, rótulos e percursos ----------
 const LUGARES3D = [
-  { id: "feira", nome: "Barraca da Dona Lu", sub: "", p: [-20.4, 3.6, 8], termo: "banco-operacional" },
-  { id: "nuvem", nome: "Chuva de dados", sub: "eventos e arquivos", p: [-15, 12.2, -3], termo: "ingestao" },
-  { id: "lago", nome: "Lago", sub: "Data Lake", p: [-16.2, 1.4, -3.2], termo: "data-lake" },
-  { id: "esteira", nome: "Esteira", sub: "ETL", p: [-6.7, 2.8, -5.1], termo: "etl" },
-  { id: "mercado", nome: "Supermercado", sub: "Data Warehouse", p: [0, 4.4, -8], termo: "data-warehouse" },
-  { id: "predio", nome: "Prédio", sub: "Lakehouse", p: [15, 8.3, -11], termo: "lakehouse" },
-  { id: "lojas", nome: "Lojas", sub: "Data Marts", p: [-6, 3.6, 12.5], termo: "data-mart" },
-  { id: "bairros", nome: "Bairros", sub: "Data Mesh", p: [15.8, 3.8, 12], termo: "data-mesh" },
-  { id: "estradas", nome: "Estradas", sub: "Data Fabric", p: [6, 2.6, 5.5], termo: "data-fabric" },
-  { id: "antena", nome: "Antena", sub: "site e app", p: [24, 9.6, -2], termo: "streaming" }
+  { id: "feira", p: [-20.4, 3.6, 8], termo: "banco-operacional" },
+  { id: "nuvem", p: [-15, 12.2, -3], termo: "ingestao" },
+  { id: "lago", p: [-16.2, 1.4, -3.2], termo: "data-lake" },
+  { id: "esteira", p: [-6.7, 2.8, -5.1], termo: "etl" },
+  { id: "mercado", p: [0, 4.4, -8], termo: "data-warehouse" },
+  { id: "predio", p: [15, 8.3, -11], termo: "lakehouse" },
+  { id: "lojas", p: [-6, 3.6, 12.5], termo: "data-mart" },
+  { id: "bairros", p: [15.8, 3.8, 12], termo: "data-mesh" },
+  { id: "estradas", p: [6, 2.6, 5.5], termo: "data-fabric" },
+  { id: "antena", p: [24, 9.6, -2], termo: "streaming" }
 ];
 const DETALHES3D = [
-  { grupo: "predio", nome: "Ouro · pronto", p: [12.4, 5.8, -9], termo: "camadas" },
-  { grupo: "predio", nome: "Prata · limpo", p: [12.4, 3.45, -9], termo: "camadas" },
-  { grupo: "predio", nome: "Bronze · original", p: [12.4, 1.1, -9], termo: "camadas" },
-  { grupo: "lojas", nome: "Marketing", p: [-10, 2.8, 11], termo: "data-mart" },
-  { grupo: "lojas", nome: "Vendas", p: [-6, 2.8, 11], termo: "data-mart" },
-  { grupo: "lojas", nome: "Financeiro", p: [-2, 2.8, 11], termo: "data-mart" },
-  { grupo: "bairros", nome: "Bairro de Vendas", p: [11.4, 2.6, 11.2], termo: "dominio" },
-  { grupo: "bairros", nome: "Bairro do Financeiro", p: [19.4, 2.6, 9.4], termo: "dominio" },
-  { grupo: "bairros", nome: "Bairro do Marketing", p: [16.3, 2.6, 15.4], termo: "dominio" },
-  { grupo: "estradas", nome: "Placa · catálogo", p: [11, 2.5, 5], termo: "catalogo" },
-  { grupo: "estradas", nome: "Cancela · permissão", p: [8.4, 1.7, 4.6], termo: "permissao" }
+  { grupo: "predio", p: [12.4, 5.8, -9], termo: "camadas" },
+  { grupo: "predio", p: [12.4, 3.45, -9], termo: "camadas" },
+  { grupo: "predio", p: [12.4, 1.1, -9], termo: "camadas" },
+  { grupo: "lojas", p: [-10, 2.8, 11], termo: "data-mart" },
+  { grupo: "lojas", p: [-6, 2.8, 11], termo: "data-mart" },
+  { grupo: "lojas", p: [-2, 2.8, 11], termo: "data-mart" },
+  { grupo: "bairros", p: [11.4, 2.6, 11.2], termo: "dominio" },
+  { grupo: "bairros", p: [19.4, 2.6, 9.4], termo: "dominio" },
+  { grupo: "bairros", p: [16.3, 2.6, 15.4], termo: "dominio" },
+  { grupo: "estradas", p: [11, 2.5, 5], termo: "catalogo" },
+  { grupo: "estradas", p: [8.4, 1.7, 4.6], termo: "permissao" }
 ];
 
 function trajeto3(x, y, z) {
@@ -191,78 +191,56 @@ function pontoEm3(c, d) {
 }
 
 const ROTAS3D = [
-  { id: "lote", nome: "Lote do caixa", sub: "ETL clássico: o arquivo do caixa vai para o lago, passa pela esteira, sobe para a prateleira e chega às vitrines.", cor: "#ef8a3c",
+  { id: "lote", cor: "#ef8a3c",
     caminho: trajeto3(-19.4, 0.6, 7.3).ate(-15, 0.55, 5.8).ate(-12, 0.55, 4).ate(-11.4, 0.6, 2.7).ate(-12.9, 0.6, 0.6).parada()
       .ate(-10.3, 1.05, -2.8).ate(-6.7, 1.05, -5.1).parada()
       .ate(-3.1, 1.05, -7.4).ate(-1.4, 1, -5.6).ate(0, 0.95, -5.3).parada()
       .ate(0, 0.55, -4.9).ate(0, 0.55, -4.5).ate(-1, 0.55, 3).ate(-2, 0.55, 9.5).ate(-2, 0.6, 10.6).parada()
       .ate(-2, 0.55, 9.5).ate(-10, 0.55, 9.5).ate(-15, 0.55, 8.8).ate(-18.3, 0.6, 8.9).parada().fim(),
     etapas: [
-      { fase: "Entrada", titulo: "O caixa envia o lote", onde: "Barraca da Dona Lu", lugar: "feira", anel: [-21.1, 7, 2.4], foco: [-19.5, 1.2, 7.4], dist: 22,
-        texto: "No fim da manhã, o caixa da feira manda um arquivo com as 12 fichas do domingo. Algumas vieram repetidas: a internet caiu e o caixa reenviou.",
-        ms: "Uma atividade Copy data, num pipeline do Data Factory, busca o arquivo.", termo: "lote" },
-      { fase: "Entrada", titulo: "O original fica guardado", onde: "Lago · Data Lake", lugar: "lago", anel: [-15, -2, 5.4], foco: [-13.5, 0.5, -0.8], dist: 24,
-        texto: "O arquivo cai no lago do jeito que chegou, com etiqueta de origem e data. Ninguém corrige o original: ele é a prova.",
-        ms: "OneLake ou Azure Data Lake Storage, na pasta da camada bronze.", termo: "data-lake" },
-      { fase: "Processamento", titulo: "A esteira confere ficha por ficha", onde: "Esteira · ETL", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19,
-        texto: "As fichas passam uma a uma pelo arco de inspeção. As 2 cópias do reenvio (#202 e #207) e o pedido estornado (#205) caem na caixa vermelha: ficam fora da conta.",
-        ms: "Um Dataflow Gen2 ou um notebook dentro do pipeline do Data Factory.", termo: "etl" },
-      { fase: "Processamento", titulo: "9 pedidos na prateleira", onde: "Supermercado · Data Warehouse", lugar: "mercado", anel: [0, -8, 4.2], foco: [0, 1.5, -7.2], dist: 22,
-        texto: "Só sobe para a prateleira o que passou pela esteira: uma linha por pedido confirmado, com a regra aplicada.",
-        ms: "Tabela fato_pedidos no Fabric Warehouse, carregada com T-SQL.", termo: "data-warehouse" },
-      { fase: "Saída", titulo: "Cada área vê o seu recorte", onde: "Vitrine do Financeiro · Data Mart", lugar: "lojas", anel: [-2, 12.5, 2], foco: [-3, 1, 11.2], dist: 19,
-        texto: "O Financeiro recebe só pagamentos e estornos, sem o telefone dos clientes.",
-        ms: "Visões SQL e um modelo semântico só com o que o Financeiro usa.", termo: "data-mart" },
-      { fase: "Saída", titulo: "O painel agora mostra 9", onde: "Painel da Dona Lu · Power BI", lugar: "feira", anel: [-19.3, 9.4, 1.6], foco: [-19, 1.6, 8.6], dist: 17,
-        texto: "O painel passa a ler a prateleira, não as fichas cruas. Mistério resolvido: o Financeiro tinha razão, foram 9 pedidos.",
-        ms: "Relatório do Power BI, atualizado pela última atividade do pipeline.", termo: "power-bi" }
+      { fase: "entrada", lugar: "feira", anel: [-21.1, 7, 2.4], foco: [-19.5, 1.2, 7.4], dist: 22, termo: "lote" },
+      { fase: "entrada", lugar: "lago", anel: [-15, -2, 5.4], foco: [-13.5, 0.5, -0.8], dist: 24, termo: "data-lake" },
+      { fase: "processamento", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "etl" },
+      { fase: "processamento", lugar: "mercado", anel: [0, -8, 4.2], foco: [0, 1.5, -7.2], dist: 22, termo: "data-warehouse" },
+      { fase: "saida", lugar: "lojas", anel: [-2, 12.5, 2], foco: [-3, 1, 11.2], dist: 19, termo: "data-mart" },
+      { fase: "saida", lugar: "feira", anel: [-19.3, 9.4, 1.6], foco: [-19, 1.6, 8.6], dist: 17, termo: "power-bi" }
     ] },
-  { id: "clique", nome: "Clique em tempo real", sub: "Streaming no Lakehouse: cada clique voa até o prédio e sobe do bronze ao ouro.", cor: "#3d8fd6",
+  { id: "clique", cor: "#3d8fd6",
     caminho: trajeto3(24, 8.4, -2).arco(17.3, 1.1, -11, 4).parada()
       .ate(17.3, 3.45, -11).parada()
       .ate(17.3, 5.8, -11).parada()
       .ate(17.3, 7.6, -11).arco(15.2, 0.55, -6.6, 3).ate(15.4, 0.55, 0).ate(14.2, 0.55, 7).ate(12.3, 0.6, 10.6).parada().fim(),
     etapas: [
-      { fase: "Entrada", titulo: "Cada clique vira um evento", onde: "Antena · site e app", lugar: "antena", anel: [24, -2, 1.7], foco: [20, 4, -6], dist: 30,
-        texto: "Quem visita a loja virtual gera eventos o tempo todo: viu o pão, pôs no carrinho, pagou. Eles voam direto, sem esperar juntar um lote.",
-        ms: "Eventstream do Fabric (ou Azure Event Hubs) recebendo o fluxo.", termo: "streaming" },
-      { fase: "Entrada", titulo: "Bronze: o evento como chegou", onde: "Subsolo bronze · Lakehouse", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 1.6, -10.4], dist: 20,
-        texto: "O evento é gravado bruto, numa tabela da camada bronze. Se a regra mudar, dá para recalcular tudo a partir daqui.",
-        ms: "Tabela Delta num Lakehouse do Fabric, guardada no OneLake.", termo: "camadas" },
-      { fase: "Processamento", titulo: "Prata: limpo e sem repetição", onde: "Térreo prata · Lakehouse", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 3.4, -10.4], dist: 20,
-        texto: "Um notebook tira os eventos repetidos, converte o horário de UTC para Brasília e liga cada clique ao cliente.",
-        ms: "Notebook Spark (PySpark) agendado num pipeline.", termo: "spark" },
-      { fase: "Processamento", titulo: "Ouro: números prontos", onde: "Cobertura ouro · Lakehouse", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 5.4, -10.4], dist: 21,
-        texto: "Na cobertura ficam os resumos: vendas por hora, funil de conversão e produtos mais vistos.",
-        ms: "Tabelas Delta agregadas, prontas para o Power BI.", termo: "agregado" },
-      { fase: "Saída", titulo: "Vendas acompanha ao vivo", onde: "Bairro de Vendas", lugar: "bairros", anel: [11.6, 11, 2.8], foco: [12.5, 1, 9.6], dist: 21,
-        texto: "A equipe de Vendas abre o painel e vê o movimento da última hora, lido direto da cobertura, sem cópia.",
-        ms: "Power BI em modo Direct Lake lendo a camada ouro.", termo: "direct-lake" }
+      { fase: "entrada", lugar: "antena", anel: [24, -2, 1.7], foco: [20, 4, -6], dist: 30, termo: "streaming" },
+      { fase: "entrada", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 1.6, -10.4], dist: 20, termo: "camadas" },
+      { fase: "processamento", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 3.4, -10.4], dist: 20, termo: "spark" },
+      { fase: "processamento", lugar: "predio", anel: [15, -11, 3.2], foco: [16, 5.4, -10.4], dist: 21, termo: "agregado" },
+      { fase: "saida", lugar: "bairros", anel: [11.6, 11, 2.8], foco: [12.5, 1, 9.6], dist: 21, termo: "direct-lake" }
     ] },
-  { id: "produto", nome: "Produto de dados", sub: "Mesh + Fabric: o dono publica, a placa mostra, a cancela libera e o cruzamento junta, sem cópia.", cor: "#2fae7d",
+  { id: "produto", cor: "#2fae7d",
     caminho: trajeto3(17.6, 0.6, 9.9).ate(14.2, 0.55, 7).ate(11, 0.6, 6.42).parada()
       .ate(9.4, 0.6, 6.12).parada()
       .ate(6, 0.6, 5.5).parada()
       .ate(1.5, 0.55, 8.4).ate(-2, 0.55, 9.5).ate(-6, 0.55, 9.5).ate(-6, 0.6, 10.6).parada().fim(),
     secundario: trajeto3(0, 0.95, -5.3).ate(0, 0.55, -4.9).ate(0, 0.55, -4.5).ate(3.2, 0.55, 0.5).ate(6, 0.6, 5.5).fim(),
     etapas: [
-      { fase: "Entrada", titulo: "O dono publica o produto", onde: "Bairro do Financeiro · Data Mesh", lugar: "bairros", anel: [19.3, 9.4, 2.8], foco: [17.5, 1, 9], dist: 20,
-        texto: "O bairro do Financeiro é dono dos pagamentos. Ele publica a tabela com descrição, contato e selo de certificado.",
-        ms: "Workspace do domínio Financeiro, com o selo “Certificado” no catálogo do OneLake.", termo: "data-mesh" },
-      { fase: "Processamento", titulo: "A placa mostra onde está", onde: "Placa · catálogo", lugar: "estradas", anel: [11, 5.1, 1.3], foco: [10.6, 1, 5.8], dist: 16,
-        texto: "A Marina procura “pagamentos” no catálogo e descobre onde a tabela mora, quem cuida e quando foi atualizada.",
-        ms: "Catálogo do OneLake ou Microsoft Purview.", termo: "catalogo" },
-      { fase: "Processamento", titulo: "A cancela confere o acesso", onde: "Cancela · permissão", lugar: "estradas", anel: [8.8, 6, 1.4], foco: [8.8, 0.8, 6], dist: 15,
-        texto: "A cancela só abre porque o dono aprovou o acesso da Marina. Sem aprovação, o dado não passa.",
-        ms: "Permissões do workspace e do OneLake, com login pelo Microsoft Entra ID.", termo: "permissao" },
-      { fase: "Processamento", titulo: "Pedidos e pagamentos se encontram", onde: "Cruzamento · Data Fabric", lugar: "estradas", anel: [6, 5.5, 2.4], foco: [6, 0.8, 5.5], dist: 17,
-        texto: "No cruzamento, os pedidos (laranja, vindos do supermercado) e os pagamentos (verde) se juntam pelo id_pedido, sem ninguém copiar as tabelas.",
-        ms: "Atalhos do OneLake e uma consulta no endpoint SQL.", termo: "data-fabric" },
-      { fase: "Saída", titulo: "Resposta confiável: 9 vendas", onde: "Vitrine de Vendas", lugar: "lojas", anel: [-6, 12.5, 2], foco: [-5, 1, 10.8], dist: 19,
-        texto: "O resultado chega à vitrine de Vendas: 9 vendas confirmadas, com a linhagem mostrando de onde veio cada número.",
-        ms: "Relatório do Power BI, com a linhagem visível no Fabric.", termo: "linhagem" }
+      { fase: "entrada", lugar: "bairros", anel: [19.3, 9.4, 2.8], foco: [17.5, 1, 9], dist: 20, termo: "data-mesh" },
+      { fase: "processamento", lugar: "estradas", anel: [11, 5.1, 1.3], foco: [10.6, 1, 5.8], dist: 16, termo: "catalogo" },
+      { fase: "processamento", lugar: "estradas", anel: [8.8, 6, 1.4], foco: [8.8, 0.8, 6], dist: 15, termo: "permissao" },
+      { fase: "processamento", lugar: "estradas", anel: [6, 5.5, 2.4], foco: [6, 0.8, 5.5], dist: 17, termo: "data-fabric" },
+      { fase: "saida", lugar: "lojas", anel: [-6, 12.5, 2], foco: [-5, 1, 10.8], dist: 19, termo: "linhagem" }
     ] }
 ];
+
+// Textos dos lugares e percursos: vêm de dados/<idioma>/cidade3d.js, na mesma ordem.
+LUGARES3D.forEach((l) => { [l.nome, l.sub] = textos3D.lugares[l.id]; });
+DETALHES3D.forEach((d, i) => { d.nome = textos3D.detalhes[i]; });
+ROTAS3D.forEach((r) => {
+  const tx = textos3D.rotas[r.id];
+  r.nome = tx.nome;
+  r.sub = tx.sub;
+  r.etapas.forEach((e, i) => Object.assign(e, tx.etapas[i]));
+});
 
 // ---------- Estado ----------
 const C3 = {
@@ -824,7 +802,7 @@ function desenharRotulos3(ctx) {
     ...DETALHES3D.filter((d) => d.grupo === grupo || C3.cam.dist < 23).map((d) => ({ ...d, grande: false }))
   ];
   const feira = itens.find((l) => l.id === "feira");
-  feira.sub = C3.resolvido ? "painel: 9 pedidos ✓" : "painel: 12 pedidos?";
+  feira.sub = textos3D.painelFeira[C3.resolvido ? 1 : 0];
   feira.subCor = C3.resolvido ? "#9ff0c8" : "#ffc2b3";
   const projetados = itens.map((l) => ({ l, q: projetar3(l.p) })).filter((x) => x.q).sort((a, b) => b.q[2] - a.q[2]);
   const fonte = 'system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -971,35 +949,40 @@ function quadro3(agora) {
 
 // ---------- Página ----------
 function renderCidade3D() {
-  const botoes = [...ROTAS3D.map((r) => [r.id, r.nome, r.cor]), ["viva", "Cidade viva", "#163c32"]];
+  const botoes = [...ROTAS3D.map((r) => [r.id, r.nome, r.cor]), ["viva", t("Cidade viva"), "#163c32"]];
   return `<section class="c3d">
-    <div class="section-lead c3d-lead"><div class="eyebrow">${icon("cube")} Cidade em 3D</div>
-      <h1 tabindex="-1">O caminho dos dados, em 3D<span class="title-dot">.</span></h1>
-      <p>Uma maquete da cidade para ver os dados andando: o lote do caixa passando pela esteira, os cliques subindo os andares do Lakehouse e um produto de dados cruzando as estradas. Cada parada mostra a fase (entrada, processamento ou saída) e o equivalente no ambiente Microsoft.</p></div>
+    <div class="section-lead c3d-lead"><div class="eyebrow">${icon("cube")} ${t("Cidade em 3D")}</div>
+      <h1 tabindex="-1">${t("O caminho dos dados, em 3D")}<span class="title-dot">.</span></h1>
+      <p>${t("Uma maquete da cidade para ver os dados andando: o lote do caixa passando pela esteira, os cliques subindo os andares do Lakehouse e um produto de dados cruzando as estradas. Cada parada mostra a fase (entrada, processamento ou saída) e o equivalente no ambiente Microsoft.")}</p></div>
     <div class="c3d-layout">
       <div class="c3d-palco" id="c3d-palco">
-        <canvas id="c3d-canvas" tabindex="0" role="img" aria-label="Maquete 3D da Cidade dos Dados com o lago, o supermercado, o prédio do Lakehouse, as lojas, os bairros e as estradas. Use as setas do teclado para girar e mais ou menos para aproximar."></canvas>
+        <canvas id="c3d-canvas" tabindex="0" role="img" aria-label="${t("Maquete 3D da Cidade dos Dados com o lago, o supermercado, o prédio do Lakehouse, as lojas, os bairros e as estradas. Use as setas do teclado para girar e mais ou menos para aproximar.")}"></canvas>
         <div class="c3d-legenda" id="c3d-legenda" aria-hidden="true"></div>
-        <div class="c3d-controles" role="group" aria-label="Controles da maquete">
-          <button type="button" data-c3="tocar">${icon(C3.tocando ? "pause" : "play")}<span>${C3.tocando ? "Pausar" : "Continuar"}</span></button>
-          <button type="button" data-c3="girar" aria-pressed="${C3.girar}">${icon("rotate")}<span>Girar sozinho</span></button>
-          <button type="button" data-c3="centro">${icon("target")}<span>Centralizar</span></button>
-          <button type="button" data-c3="menos" aria-label="Afastar">−</button>
-          <button type="button" data-c3="mais" aria-label="Aproximar">+</button>
+        <div class="c3d-controles" role="group" aria-label="${t("Controles da maquete")}">
+          <button type="button" data-c3="tocar">${icon(C3.tocando ? "pause" : "play")}<span>${C3.tocando ? t("Pausar") : t("Continuar")}</span></button>
+          <button type="button" data-c3="girar" aria-pressed="${C3.girar}">${icon("rotate")}<span>${t("Girar sozinho")}</span></button>
+          <button type="button" data-c3="centro">${icon("target")}<span>${t("Centralizar")}</span></button>
+          <button type="button" data-c3="menos" aria-label="${t("Afastar")}">−</button>
+          <button type="button" data-c3="mais" aria-label="${t("Aproximar")}">+</button>
         </div>
-        <p class="c3d-dica">Arraste para girar · role ou use dois dedos para aproximar · toque no nome de um lugar para ver o conceito</p>
+        <p class="c3d-dica">${t("Arraste para girar · role ou use dois dedos para aproximar · toque no nome de um lugar para ver o conceito")}</p>
       </div>
       <aside class="c3d-painel">
-        <h2>Escolha um percurso</h2>
-        <div class="c3d-percursos" role="group" aria-label="Percursos">${botoes.map(([id, nome, cor]) => `<button type="button" data-c3-percurso="${id}" aria-pressed="${C3.percurso === id}" style="--cor:${cor}"><i aria-hidden="true"></i>${nome}</button>`).join("")}</div>
+        <h2>${t("Escolha um percurso")}</h2>
+        <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoes.map(([id, nome, cor]) => `<button type="button" data-c3-percurso="${id}" aria-pressed="${C3.percurso === id}" style="--cor:${cor}"><i aria-hidden="true"></i>${nome}</button>`).join("")}</div>
         <div id="c3d-etapas" aria-live="polite"></div>
       </aside>
     </div>
   </section>`;
 }
 
+// A fase vem como código (entrada, processamento, saida): a classe usa o código e o rótulo vem traduzido.
 function classeFase3(fase) {
-  return "fase-" + normalizar(fase).replace(/[^a-z]/g, "");
+  return "fase-" + fase;
+}
+
+function nomeFase3(fase) {
+  return { entrada: t("Entrada"), processamento: t("Processamento"), saida: t("Saída") }[fase];
 }
 
 function atualizarPainel3D() {
@@ -1009,22 +992,22 @@ function atualizarPainel3D() {
   const legenda = document.getElementById("c3d-legenda");
   const rota = ROTAS3D.find((r) => r.id === C3.percurso);
   if (!rota) {
-    caixa.innerHTML = `<div class="c3d-viva"><p><strong>Cidade viva:</strong> os três percursos rodando ao mesmo tempo, como numa empresa de verdade.</p>
+    caixa.innerHTML = `<div class="c3d-viva"><p><strong>${t("Cidade viva")}:</strong> ${t("os três percursos rodando ao mesmo tempo, como numa empresa de verdade.")}</p>
       <ul>${ROTAS3D.map((r) => `<li style="--cor:${r.cor}"><i aria-hidden="true"></i><span><strong>${r.nome}.</strong> ${r.sub}</span></li>`).join("")}</ul>
-      <p>Escolha um percurso acima para acompanhar passo a passo.</p></div>`;
-    if (legenda) legenda.innerHTML = "<b>Cidade viva</b> · três percursos ao mesmo tempo";
+      <p>${t("Escolha um percurso acima para acompanhar passo a passo.")}</p></div>`;
+    if (legenda) legenda.innerHTML = `<b>${t("Cidade viva")}</b> · ${t("três percursos ao mesmo tempo")}`;
     return;
   }
   const P = C3.guia;
   const e = rota.etapas[P.etapa];
   caixa.innerHTML = `<p class="c3d-sub">${rota.sub}</p>
     <ol class="c3d-lista">${rota.etapas.map((et, i) => `<li class="${i === P.etapa ? "atual" : i < P.etapa ? "feita" : ""}">
-      <button type="button" data-c3-etapa="${i}" ${i === P.etapa ? 'aria-current="step"' : ""}><span class="fase ${classeFase3(et.fase)}">${et.fase}</span><strong>${et.titulo}</strong><small>${et.onde}</small></button>
-      ${i === P.etapa ? `<div class="c3d-texto"><p>${comGlossario(et.texto)}</p><p class="c3d-ms"><strong>No ambiente Microsoft:</strong> ${comGlossario(et.ms)}</p>
-        <button type="button" class="text-button" data-termo="${et.termo}">${icon("bulb")} Entender o conceito</button></div>` : ""}
+      <button type="button" data-c3-etapa="${i}" ${i === P.etapa ? 'aria-current="step"' : ""}><span class="fase ${classeFase3(et.fase)}">${nomeFase3(et.fase)}</span><strong>${et.titulo}</strong><small>${et.onde}</small></button>
+      ${i === P.etapa ? `<div class="c3d-texto"><p>${comGlossario(et.texto)}</p><p class="c3d-ms"><strong>${t("No ambiente Microsoft:")}</strong> ${comGlossario(et.ms)}</p>
+        <button type="button" class="text-button" data-termo="${et.termo}">${icon("bulb")} ${t("Entender o conceito")}</button></div>` : ""}
     </li>`).join("")}</ol>
-    <div class="c3d-nav"><button type="button" class="button quiet" data-c3="anterior" ${P.etapa === 0 ? "disabled" : ""}>${icon("back")} Anterior</button><button type="button" class="button primary" data-c3="proxima">${P.etapa === rota.etapas.length - 1 ? "Recomeçar" : "Próxima"} ${icon("arrow")}</button></div>`;
-  if (legenda) legenda.innerHTML = `<span class="fase ${classeFase3(e.fase)}">${e.fase}</span> <b>Etapa ${P.etapa + 1} de ${rota.etapas.length}:</b> ${e.titulo}`;
+    <div class="c3d-nav"><button type="button" class="button quiet" data-c3="anterior" ${P.etapa === 0 ? "disabled" : ""}>${icon("back")} ${t("Anterior")}</button><button type="button" class="button primary" data-c3="proxima">${P.etapa === rota.etapas.length - 1 ? t("Recomeçar") : t("Próxima")} ${icon("arrow")}</button></div>`;
+  if (legenda) legenda.innerHTML = `<span class="fase ${classeFase3(e.fase)}">${nomeFase3(e.fase)}</span> <b>${t("Etapa {n} de {total}", { n: P.etapa + 1, total: rota.etapas.length })}:</b> ${e.titulo}`;
   // No painel lateral com rolagem própria, mantém a etapa atual à vista (sem mexer na página).
   const painel = caixa.closest(".c3d-painel"), atual = caixa.querySelector("li.atual");
   if (painel && atual && painel.scrollHeight > painel.clientHeight + 4) {
@@ -1169,7 +1152,7 @@ document.addEventListener("click", (event) => {
     const acao = d.c3;
     if (acao === "tocar") {
       C3.tocando = !C3.tocando;
-      botao.innerHTML = `${icon(C3.tocando ? "pause" : "play")}<span>${C3.tocando ? "Pausar" : "Continuar"}</span>`;
+      botao.innerHTML = `${icon(C3.tocando ? "pause" : "play")}<span>${C3.tocando ? t("Pausar") : t("Continuar")}</span>`;
     } else if (acao === "girar") {
       C3.girar = !C3.girar;
       botao.setAttribute("aria-pressed", String(C3.girar));

@@ -7,6 +7,7 @@ Um passeio interativo para quem nunca estudou dados. A guia Marina mostra seis c
 - **Quiz:** 300 perguntas com explicação em cada resposta.
 - **Glossário da Marina:** 120 palavras de dados (metadados, ETL, pipeline, Spark, Databricks, CI/CD, Kafka, modelagem dimensional, LGPD…) explicadas em linguagem do dia a dia, cada uma com a analogia da cidade e um exemplo. Os lugares e as práticas principais trazem um cenário real no ambiente Microsoft (Fabric, Data Factory, OneLake, Databricks, Power BI, Purview, Azure DevOps), explicando a entrada, o processamento e a saída dos dados. Nas explicações do site, as palavras sublinhadas abrem a definição.
 - **Mapa mental:** a trilha da engenharia de dados em 14 ramos e 150 tópicos, inspirada no [Data Engineer Roadmap do roadmap.sh](https://roadmap.sh/data-engineer). Dá para abrir os ramos, buscar, arrastar, aproximar, ver como lista e marcar o que já entendeu (o progresso fica salvo no navegador).
+- **Três idiomas:** português, inglês e espanhol. As bandeirinhas no canto direito do cabeçalho trocam o idioma, que fica salvo no navegador. Também dá para abrir direto com `?lang=en` ou `?lang=es` no endereço.
 - **Cidade em 3D:** uma maquete low-poly desenhada em `<canvas>` (sem bibliotecas) em que os pacotes de dados percorrem a cidade em três percursos guiados: o lote do caixa (ETL), os cliques em tempo real (Lakehouse com bronze, prata e ouro) e um produto de dados (Data Mesh e Data Fabric). Cada parada mostra a fase e o equivalente no ambiente Microsoft.
 
 O site é estático (HTML, CSS e JavaScript, sem dependências) e fica na pasta `dist/`. Para abrir localmente, sirva essa pasta com qualquer servidor estático, por exemplo:
@@ -14,5 +15,11 @@ O site é estático (HTML, CSS e JavaScript, sem dependências) e fica na pasta 
 ```bash
 cd dist && python3 -m http.server 8000
 ```
+
+## Idiomas
+
+- `dist/textos.js` escolhe o idioma e traduz os textos curtos da interface; as traduções ficam em `dist/traducoes.js`.
+- O conteúdo (paradas, cenários, exercícios, quiz, missões, glossário, mapa mental e textos do 3D) fica em `dist/dados/pt`, `dist/dados/en` e `dist/dados/es`, com os mesmos arquivos e a mesma estrutura. Os ids e os códigos usados pela lógica são iguais nos três idiomas; só os textos mudam (e os nomes das tabelas que aparecem no catálogo da missão das estradas).
+- Nomes próprios da história (Dona Lu, Marina), valores em R$ e o Pix continuam os mesmos, com uma explicação curta onde é preciso.
 
 A cada envio para a branch `main`, o GitHub Actions publica a pasta `dist/` no GitHub Pages.

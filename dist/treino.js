@@ -2,24 +2,24 @@
 // Usa icon(), shuffle() e cenarios definidos nos outros scripts (chamados só depois do carregamento).
 
 const niveis = {
-  1: { nome: "Iniciante", tentativas: 2, dica: "livre", maxOpcoes: 3, pontos: 10,
-       regra: "Dicas grátis, 2 tentativas e o que estiver errado fica marcado em vermelho." },
-  2: { nome: "Intermediário", tentativas: 2, dica: "paga", maxOpcoes: 4, pontos: 20,
-       regra: "A dica custa metade dos pontos. No erro, você só descobre quantos itens errou." },
-  3: { nome: "Avançado", tentativas: 1, dica: "nenhuma", maxOpcoes: 99, pontos: 30,
-       regra: "Sem dica, uma única tentativa e todas as alternativas na tela." }
+  1: { nome: t("Iniciante"), tentativas: 2, dica: "livre", maxOpcoes: 3, pontos: 10,
+       regra: t("Dicas grátis, 2 tentativas e o que estiver errado fica marcado em vermelho.") },
+  2: { nome: t("Intermediário"), tentativas: 2, dica: "paga", maxOpcoes: 4, pontos: 20,
+       regra: t("A dica custa metade dos pontos. No erro, você só descobre quantos itens errou.") },
+  3: { nome: t("Avançado"), tentativas: 1, dica: "nenhuma", maxOpcoes: 99, pontos: 30,
+       regra: t("Sem dica, uma única tentativa e todas as alternativas na tela.") }
 };
 
 const tiposExercicio = {
-  escolha: ["Escolha a correta", "Toque na alternativa certa e depois em Verificar.", "check"],
-  incorreta: ["Encontre a incorreta", "Toque na afirmação errada e depois em Verificar.", "filter"],
-  multipla: ["Marque todas as certas", "Pode haver mais de uma alternativa certa.", "table"],
-  vf: ["Verdadeiro ou falso", "Responda cada afirmação.", "check"],
-  ordenar: ["Arraste para ordenar", "Arraste pelos pontinhos ou use as setas ↑ ↓.", "route"],
-  classificar: ["Arraste e solte", "Arraste os cartões ou toque num cartão e depois no grupo certo.", "shop"],
-  associar: ["Ligue os pares", "Arraste cada definição até o termo, ou toque nela e depois no termo.", "route"],
-  lacunas: ["Complete a frase", "Arraste as palavras para as lacunas, ou toque na palavra e depois na lacuna.", "chat"],
-  tabela: ["Detetive de dados", "Toque nas linhas para marcar. Toque de novo para desmarcar.", "table"]
+  escolha: [t("Escolha a correta"), t("Toque na alternativa certa e depois em Verificar."), "check"],
+  incorreta: [t("Encontre a incorreta"), t("Toque na afirmação errada e depois em Verificar."), "filter"],
+  multipla: [t("Marque todas as certas"), t("Pode haver mais de uma alternativa certa."), "table"],
+  vf: [t("Verdadeiro ou falso"), t("Responda cada afirmação."), "check"],
+  ordenar: [t("Arraste para ordenar"), t("Arraste pelos pontinhos ou use as setas ↑ ↓."), "route"],
+  classificar: [t("Arraste e solte"), t("Arraste os cartões ou toque num cartão e depois no grupo certo."), "shop"],
+  associar: [t("Ligue os pares"), t("Arraste cada definição até o termo, ou toque nela e depois no termo."), "route"],
+  lacunas: [t("Complete a frase"), t("Arraste as palavras para as lacunas, ou toque na palavra e depois na lacuna."), "chat"],
+  tabela: [t("Detetive de dados"), t("Toque nas linhas para marcar. Toque de novo para desmarcar."), "table"]
 };
 
 const META_NIVEL = 70;
@@ -115,36 +115,36 @@ function renderNiveis(origem) {
   const misto = origem === "misto";
   const tudoLiberado = [2, 3].every((n) => nivelLiberado(origem, n));
   return `<div class="trainer-head">${colorIcon("flag", "gold")}<div>
-      <h2 id="trainer-title" tabindex="-1">${misto ? "Escolha o nível do desafio" : "Treino prático"}</h2>
-      <p>${misto ? `${RODADA_MISTA} exercícios sorteados de todos os cenários, em ordem diferente a cada rodada.` : `Exercícios sobre este caso, embaralhados a cada rodada. Faça ${META_NIVEL}% num nível para liberar o próximo.`}</p>
+      <h2 id="trainer-title" tabindex="-1">${misto ? t("Escolha o nível do desafio") : t("Treino prático")}</h2>
+      <p>${misto ? t("{n} exercícios sorteados de todos os cenários, em ordem diferente a cada rodada.", { n: RODADA_MISTA }) : t("Exercícios sobre este caso, embaralhados a cada rodada. Faça {meta}% num nível para liberar o próximo.", { meta: META_NIVEL })}</p>
     </div></div>
     <div class="level-list">${[1, 2, 3].map((n) => {
       const nv = niveis[n];
       const liberado = nivelLiberado(origem, n);
       const nota = melhorNota(origem, n);
       const total = misto ? RODADA_MISTA : exerciciosDoNivel(origem, n).length;
-      const estado = nota !== null ? `Melhor resultado: ${nota}%${nota >= META_NIVEL ? " ✓" : ""}` : liberado ? "Ainda não jogado" : `Bloqueado: faça ${META_NIVEL}% no nível ${n - 1}`;
+      const estado = nota !== null ? t("Melhor resultado: {nota}%", { nota }) + (nota >= META_NIVEL ? " ✓" : "") : liberado ? t("Ainda não jogado") : t("Bloqueado: faça {meta}% no nível {n}", { meta: META_NIVEL, n: n - 1 });
       return `<button type="button" class="level-card" data-train-level="${n}" ${liberado ? "" : "disabled"}>
-        <span class="level-badge level-${n}">${liberado ? `Nível<br>${n}` : icon("lock")}</span>
+        <span class="level-badge level-${n}">${liberado ? `${t("Nível")}<br>${n}` : icon("lock")}</span>
         <strong>${nv.nome}</strong>
         <small>${nv.regra}</small>
-        <span class="level-meta">${total} exercícios · ${nv.pontos} pontos cada · ${estado}</span>
+        <span class="level-meta">${t("{total} exercícios · {pontos} pontos cada", { total, pontos: nv.pontos })} · ${estado}</span>
       </button>`;
     }).join("")}</div>
-    ${!misto && !tudoLiberado ? `<button type="button" class="text-button" data-train-unlock>Já conheço o assunto: liberar todos os níveis</button>` : ""}`;
+    ${!misto && !tudoLiberado ? `<button type="button" class="text-button" data-train-unlock>${t("Já conheço o assunto: liberar todos os níveis")}</button>` : ""}`;
 }
 
 function renderExercicio() {
   const { ex, caso, modelo } = treino.atual;
   const nv = niveis[treino.nivel];
   const [rotulo, instrucao, simbolo] = tiposExercicio[ex.tipo];
-  const nomeCaso = treino.origem === "misto" ? `<span class="ex-case">Cenário: ${cenarios.find((c) => c.id === caso).titulo}</span>` : "";
+  const nomeCaso = treino.origem === "misto" ? `<span class="ex-case">${t("Cenário:")} ${cenarios.find((c) => c.id === caso).titulo}</span>` : "";
   const podeDica = ex.dica && nv.dica !== "nenhuma";
   return `<div class="trainer-progress">
-      <span class="level-pill level-${treino.nivel}">Nível ${treino.nivel} · ${nv.nome}</span>
-      <span>Exercício ${treino.pos + 1} de ${treino.fila.length}</span>
-      <progress max="${treino.fila.length}" value="${treino.pos}" aria-label="Exercícios concluídos"></progress>
-      <span class="score" aria-label="Pontuação">${treino.pontos} pts</span>
+      <span class="level-pill level-${treino.nivel}">${t("Nível")} ${treino.nivel} · ${nv.nome}</span>
+      <span>${t("Exercício {n} de {total}", { n: treino.pos + 1, total: treino.fila.length })}</span>
+      <progress max="${treino.fila.length}" value="${treino.pos}" aria-label="${t("Exercícios concluídos")}"></progress>
+      <span class="score" aria-label="${t("Pontuação")}">${treino.pontos} ${t("pts")}</span>
     </div>
     <div class="exercise ex-${ex.tipo}">
       <div class="ex-kind">${icon(simbolo)} ${rotulo}</div>${nomeCaso}
@@ -154,51 +154,51 @@ function renderExercicio() {
       <div class="ex-hint" hidden></div>
       <div class="ex-feedback" aria-live="polite"></div>
       <div class="ex-actions">
-        ${podeDica ? `<button type="button" class="button quiet" data-train-hint>${icon("bulb")}${nv.dica === "paga" ? "Ver dica (−50% dos pontos)" : "Ver dica"}</button>` : ""}
-        <button type="button" class="button primary" data-train-check>Verificar</button>
+        ${podeDica ? `<button type="button" class="button quiet" data-train-hint>${icon("bulb")}${nv.dica === "paga" ? t("Ver dica (−50% dos pontos)") : t("Ver dica")}</button>` : ""}
+        <button type="button" class="button primary" data-train-check>${t("Verificar")}</button>
         <span class="ex-tries">${textoTentativas(nv.tentativas)}</span>
       </div>
     </div>
-    <button type="button" class="text-button" data-train-menu>Sair e escolher outro nível</button>`;
+    <button type="button" class="text-button" data-train-menu>${t("Sair e escolher outro nível")}</button>`;
 }
 
-const textoTentativas = (n) => n === 1 ? "1 tentativa" : `${n} tentativas`;
+const textoTentativas = (n) => n === 1 ? t("1 tentativa") : t("{n} tentativas", { n });
 
 const chip = (texto, alvo) => `<button type="button" class="chip" data-chip data-alvo="${alvo}" aria-pressed="false">${texto}</button>`;
 
-function bancoCartoes(conteudo, rotulo = "Cartões") {
-  return `<div class="drop-zone chip-bank" data-zone="bank" tabindex="0" role="button" aria-label="Devolver cartão para ${rotulo.toLowerCase()}"><span class="zone-label">${rotulo}</span><div class="zone-items">${conteudo}</div></div>`;
+function bancoCartoes(conteudo, rotulo = t("Cartões")) {
+  return `<div class="drop-zone chip-bank" data-zone="bank" tabindex="0" role="button" aria-label="${t("Devolver cartão para {lugar}", { lugar: rotulo.toLowerCase() })}"><span class="zone-label">${rotulo}</span><div class="zone-items">${conteudo}</div></div>`;
 }
 
 function corpoExercicio(ex, modelo) {
   switch (ex.tipo) {
     case "escolha":
     case "incorreta":
-      return `${ex.tipo === "incorreta" ? `<p class="ex-warning">${icon("info")} Atenção: procure a afirmação INCORRETA.</p>` : ""}
-        <div class="ex-options" role="group" aria-label="Alternativas">${modelo.ordem.map((o, i) => `<button type="button" class="ex-option" data-ex-option="${o}" aria-pressed="false"><span class="ex-letter">${"ABCDEF"[i]}</span><span>${ex.opcoes[o]}</span></button>`).join("")}</div>`;
+      return `${ex.tipo === "incorreta" ? `<p class="ex-warning">${icon("info")} ${t("Atenção: procure a afirmação INCORRETA.")}</p>` : ""}
+        <div class="ex-options" role="group" aria-label="${t("Alternativas")}">${modelo.ordem.map((o, i) => `<button type="button" class="ex-option" data-ex-option="${o}" aria-pressed="false"><span class="ex-letter">${"ABCDEF"[i]}</span><span>${ex.opcoes[o]}</span></button>`).join("")}</div>`;
     case "multipla":
-      return `<div class="ex-options" role="group" aria-label="Alternativas">${modelo.ordem.map((o) => `<button type="button" class="ex-option ex-multi" data-ex-multi="${o}" aria-pressed="false"><span class="ex-box" aria-hidden="true"></span><span>${ex.opcoes[o][0]}</span></button>`).join("")}</div>`;
+      return `<div class="ex-options" role="group" aria-label="${t("Alternativas")}">${modelo.ordem.map((o) => `<button type="button" class="ex-option ex-multi" data-ex-multi="${o}" aria-pressed="false"><span class="ex-box" aria-hidden="true"></span><span>${ex.opcoes[o][0]}</span></button>`).join("")}</div>`;
     case "vf":
       return `<div class="ex-vf">${modelo.ordem.map((o) => `<div class="vf-row" data-vf-row="${o}"><p>${ex.afirmacoes[o][0]}</p>
-        <div class="vf-buttons" role="group" aria-label="Sua resposta"><button type="button" data-vf="v" aria-pressed="false">Verdadeiro</button><button type="button" data-vf="f" aria-pressed="false">Falso</button></div></div>`).join("")}</div>`;
+        <div class="vf-buttons" role="group" aria-label="${t("Sua resposta")}"><button type="button" data-vf="v" aria-pressed="false">${t("Verdadeiro")}</button><button type="button" data-vf="f" aria-pressed="false">${t("Falso")}</button></div></div>`).join("")}</div>`;
     case "ordenar":
       return `<ol class="sortable">${modelo.ordem.map((o) => `<li class="sort-item" data-item="${o}">
-        <span class="grip" title="Arraste para mover">${icon("grip")}</span><span class="sort-text">${ex.itens[o]}</span>
-        <span class="sort-moves"><button type="button" data-move="-1" aria-label="Mover para cima: ${ex.itens[o]}">↑</button><button type="button" data-move="1" aria-label="Mover para baixo: ${ex.itens[o]}">↓</button></span></li>`).join("")}</ol>`;
+        <span class="grip" title="${t("Arraste para mover")}">${icon("grip")}</span><span class="sort-text">${ex.itens[o]}</span>
+        <span class="sort-moves"><button type="button" data-move="-1" aria-label="${t("Mover para cima:")} ${ex.itens[o]}">↑</button><button type="button" data-move="1" aria-label="${t("Mover para baixo:")} ${ex.itens[o]}">↓</button></span></li>`).join("")}</ol>`;
     case "classificar":
       return `${bancoCartoes(modelo.ordem.map((o) => chip(ex.itens[o][0], ex.itens[o][1])).join(""))}
-        <div class="zones">${ex.grupos.map((g, i) => `<div class="drop-zone group-zone" data-zone="${i}" tabindex="0" role="button" aria-label="Colocar em ${g}"><strong>${g}</strong><div class="zone-items"></div></div>`).join("")}</div>`;
+        <div class="zones">${ex.grupos.map((g, i) => `<div class="drop-zone group-zone" data-zone="${i}" tabindex="0" role="button" aria-label="${t("Colocar em {grupo}", { grupo: g })}"><strong>${g}</strong><div class="zone-items"></div></div>`).join("")}</div>`;
     case "associar":
-      return `${bancoCartoes(modelo.ordem.map((o) => chip(ex.pares[o][1], o)).join(""), "Definições")}
-        <div class="zones pairs">${modelo.grupos.map((g) => `<div class="drop-zone group-zone" data-zone="${g}" data-cap="1" tabindex="0" role="button" aria-label="Ligar a ${ex.pares[g][0]}"><strong>${ex.pares[g][0]}</strong><div class="zone-items"></div></div>`).join("")}</div>`;
+      return `${bancoCartoes(modelo.ordem.map((o) => chip(ex.pares[o][1], o)).join(""), t("Definições"))}
+        <div class="zones pairs">${modelo.grupos.map((g) => `<div class="drop-zone group-zone" data-zone="${g}" data-cap="1" tabindex="0" role="button" aria-label="${t("Ligar a {termo}", { termo: ex.pares[g][0] })}"><strong>${ex.pares[g][0]}</strong><div class="zone-items"></div></div>`).join("")}</div>`;
     case "lacunas": {
       const partes = ex.texto.split("___");
-      return `<p class="cloze">${partes.map((parte, i) => parte + (i < partes.length - 1 ? `<span class="drop-zone blank" data-zone="${i}" data-cap="1" tabindex="0" role="button" aria-label="Lacuna ${i + 1}"><span class="zone-items"></span></span>` : "")).join("")}</p>
-        ${bancoCartoes(modelo.banco.map((w) => chip(w, ex.respostas.indexOf(w))).join(""), "Palavras")}`;
+      return `<p class="cloze">${partes.map((parte, i) => parte + (i < partes.length - 1 ? `<span class="drop-zone blank" data-zone="${i}" data-cap="1" tabindex="0" role="button" aria-label="${t("Lacuna {n}", { n: i + 1 })}"><span class="zone-items"></span></span>` : "")).join("")}</p>
+        ${bancoCartoes(modelo.banco.map((w) => chip(w, ex.respostas.indexOf(w))).join(""), t("Palavras"))}`;
     }
     case "tabela":
-      return `<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col"><span class="sr-only">Marcar</span></th>${ex.colunas.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
-        <tbody>${ex.linhas.map((linha, i) => `<tr data-linha="${i}"><td><button type="button" class="row-toggle" data-row="${i}" aria-pressed="false" aria-label="Marcar linha ${linha[0]}"></button></td>${linha.map((c) => `<td>${c || "<em class='empty'>vazio</em>"}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+      return `<div class="table-wrap"><table class="data-table"><thead><tr><th scope="col"><span class="sr-only">${t("Marcar")}</span></th>${ex.colunas.map((c) => `<th scope="col">${c}</th>`).join("")}</tr></thead>
+        <tbody>${ex.linhas.map((linha, i) => `<tr data-linha="${i}"><td><button type="button" class="row-toggle" data-row="${i}" aria-pressed="false" aria-label="${t("Marcar linha {linha}", { linha: linha[0] })}"></button></td>${linha.map((c) => `<td>${c || `<em class='empty'>${t("vazio")}</em>`}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     default:
       return "";
   }
@@ -210,17 +210,17 @@ function renderResultadoTreino() {
   const passou = pct >= META_NIVEL;
   const proximo = nivel < 3 && nivelLiberado(origem, nivel + 1);
   const mensagem = passou
-    ? (nivel < 3 ? `Você liberou o nível ${nivel + 1}: ${niveis[nivel + 1].nome}.` : "Você chegou ao nível avançado deste conteúdo. Experimente outro cenário ou o desafio misto!")
-    : `Com ${META_NIVEL}% você libera o próximo nível. Jogue de novo: os exercícios e as alternativas mudam de ordem.`;
+    ? (nivel < 3 ? t("Você liberou o nível {n}: {nome}.", { n: nivel + 1, nome: niveis[nivel + 1].nome }) : t("Você chegou ao nível avançado deste conteúdo. Experimente outro cenário ou o desafio misto!"))
+    : t("Com {meta}% você libera o próximo nível. Jogue de novo: os exercícios e as alternativas mudam de ordem.", { meta: META_NIVEL });
   return `<div class="trainer-head">${colorIcon(passou ? "check" : "bulb", passou ? "mint" : "gold")}<div>
-      <h2 id="trainer-title" tabindex="-1">Nível ${nivel} concluído: ${pct}%</h2>
-      <p>${acertos} de ${fila.length} exercícios certos · ${pontos} de ${maximo} pontos.</p>
+      <h2 id="trainer-title" tabindex="-1">${t("Nível {n} concluído: {pct}%", { n: nivel, pct })}</h2>
+      <p>${t("{acertos} de {total} exercícios certos · {pontos} de {maximo} pontos.", { acertos, total: fila.length, pontos, maximo })}</p>
     </div></div>
     <p class="result-message ${passou ? "good" : ""}">${mensagem}</p>
     <div class="quiz-actions">
-      ${passou && proximo ? `<button type="button" class="button primary" data-train-level="${nivel + 1}">Ir para o nível ${nivel + 1}</button>` : ""}
-      <button type="button" class="button ${passou && proximo ? "secondary" : "primary"}" data-train-level="${nivel}">Jogar de novo</button>
-      <button type="button" class="button secondary" data-train-menu>Escolher nível</button>
+      ${passou && proximo ? `<button type="button" class="button primary" data-train-level="${nivel + 1}">${t("Ir para o nível {n}", { n: nivel + 1 })}</button>` : ""}
+      <button type="button" class="button ${passou && proximo ? "secondary" : "primary"}" data-train-level="${nivel}">${t("Jogar de novo")}</button>
+      <button type="button" class="button secondary" data-train-menu>${t("Escolher nível")}</button>
     </div>`;
 }
 
@@ -243,19 +243,19 @@ function avaliar(ex, raiz) {
     case "escolha":
     case "incorreta": {
       const escolhida = todos("[data-ex-option]").find(pressionado);
-      if (!escolhida) return { incompleto: "Escolha uma alternativa antes de verificar." };
+      if (!escolhida) return { incompleto: t("Escolha uma alternativa antes de verificar.") };
       const ok = escolhida.dataset.exOption === "0";
       return { ok, erros: ok ? 0 : 1, marcas: ok ? [] : [escolhida] };
     }
     case "multipla": {
       const botoes = todos("[data-ex-multi]");
-      if (!botoes.some(pressionado)) return { incompleto: "Marque pelo menos uma alternativa." };
+      if (!botoes.some(pressionado)) return { incompleto: t("Marque pelo menos uma alternativa.") };
       const erradas = botoes.filter((b) => pressionado(b) !== ex.opcoes[Number(b.dataset.exMulti)][1]);
       return { ok: !erradas.length, erros: erradas.length, marcas: erradas.filter(pressionado) };
     }
     case "vf": {
       const linhas = todos("[data-vf-row]");
-      if (linhas.some((l) => !l.querySelector('[aria-pressed="true"]'))) return { incompleto: "Responda todas as afirmações." };
+      if (linhas.some((l) => !l.querySelector('[aria-pressed="true"]'))) return { incompleto: t("Responda todas as afirmações.") };
       const erradas = linhas.filter((l) => (l.querySelector('[aria-pressed="true"]').dataset.vf === "v") !== ex.afirmacoes[Number(l.dataset.vfRow)][1]);
       return { ok: !erradas.length, erros: erradas.length, marcas: erradas };
     }
@@ -267,7 +267,7 @@ function avaliar(ex, raiz) {
     case "associar":
     case "lacunas": {
       if (ex.tipo === "lacunas" ? todos(".blank").some((b) => !b.querySelector("[data-chip]")) : raiz.querySelector('[data-zone="bank"] [data-chip]')) {
-        return { incompleto: ex.tipo === "lacunas" ? "Preencha todas as lacunas." : "Ainda há cartões sem lugar." };
+        return { incompleto: ex.tipo === "lacunas" ? t("Preencha todas as lacunas.") : t("Ainda há cartões sem lugar.") };
       }
       const colocados = todos("[data-chip]").filter((c) => c.closest("[data-zone]").dataset.zone !== "bank");
       const erradas = colocados.filter((c) => c.closest("[data-zone]").dataset.zone !== c.dataset.alvo);
@@ -309,14 +309,14 @@ function verificarExercicio() {
   const nv = niveis[treino.nivel];
   if (resultado.ok) return finalizarExercicio(true);
   if (at.tentativas < nv.tentativas) {
-    const itens = resultado.erros === 1 ? "1 item não está certo" : `${resultado.erros} itens não estão certos`;
+    const itens = resultado.erros === 1 ? t("1 item não está certo") : t("{n} itens não estão certos", { n: resultado.erros });
     if (treino.nivel === 1) {
       resultado.marcas.forEach((el) => el.classList.add("wrong"));
-      caixa.innerHTML = `<p class="ex-msg">Quase! ${itens}.${resultado.marcas.length ? " O que está em vermelho precisa mudar." : ""} Tente de novo — vale metade dos pontos.</p>`;
+      caixa.innerHTML = `<p class="ex-msg">${t("Quase! {itens}.", { itens })}${resultado.marcas.length ? " " + t("O que está em vermelho precisa mudar.") : ""} ${t("Tente de novo — vale metade dos pontos.")}</p>`;
     } else {
-      caixa.innerHTML = `<p class="ex-msg">Ainda não: ${itens}. Você tem mais uma tentativa, valendo metade dos pontos.</p>`;
+      caixa.innerHTML = `<p class="ex-msg">${t("Ainda não: {itens}. Você tem mais uma tentativa, valendo metade dos pontos.", { itens })}</p>`;
     }
-    raiz.querySelector(".ex-tries").textContent = textoTentativas(nv.tentativas - at.tentativas) + " restante";
+    raiz.querySelector(".ex-tries").textContent = t("{tentativas} restante", { tentativas: textoTentativas(nv.tentativas - at.tentativas) });
     return;
   }
   finalizarExercicio(false);
@@ -338,10 +338,10 @@ function finalizarExercicio(acertou) {
   mostrarGabarito(at.ex, raiz);
   const ultimo = treino.pos + 1 >= treino.fila.length;
   raiz.querySelector(".ex-feedback").innerHTML = `<div class="answer-feedback ${acertou ? "good" : "review"}">
-      <strong>${acertou ? `Muito bem! +${ganho} pontos` : "Não foi dessa vez. Veja a resposta certa:"}</strong>
+      <strong>${acertou ? t("Muito bem! +{n} pontos", { n: ganho }) : t("Não foi dessa vez. Veja a resposta certa:")}</strong>
       <p>${comGlossario(at.ex.explicacao)}</p>${textoGabarito(at.ex)}</div>`;
-  raiz.querySelector(".ex-actions").innerHTML = `<button type="button" class="button primary" data-train-next>${ultimo ? "Ver resultado" : "Próximo exercício"}</button>`;
-  document.querySelector(".trainer .score").textContent = `${treino.pontos} pts`;
+  raiz.querySelector(".ex-actions").innerHTML = `<button type="button" class="button primary" data-train-next>${ultimo ? t("Ver resultado") : t("Próximo exercício")}</button>`;
+  document.querySelector(".trainer .score").textContent = `${treino.pontos} ${t("pts")}`;
   raiz.querySelector("[data-train-next]").focus({ preventScroll: true });
 }
 
@@ -394,7 +394,7 @@ function mostrarGabarito(ex, raiz) {
 function textoGabarito(ex) {
   switch (ex.tipo) {
     case "ordenar":
-      return `<p class="gabarito-title">Ordem correta</p><ol class="gabarito">${ex.itens.map((i) => `<li>${i}</li>`).join("")}</ol>`;
+      return `<p class="gabarito-title">${t("Ordem correta")}</p><ol class="gabarito">${ex.itens.map((i) => `<li>${i}</li>`).join("")}</ol>`;
     case "classificar":
       return `<ul class="gabarito">${ex.grupos.map((g, gi) => `<li><strong>${g}:</strong> ${ex.itens.filter(([, alvo]) => alvo === gi).map(([t]) => t).join("; ")}</li>`).join("")}</ul>`;
     case "associar":
@@ -404,7 +404,7 @@ function textoGabarito(ex) {
       return `<p class="gabarito-cloze">${partes.map((p, i) => p + (i < ex.respostas.length ? `<mark>${ex.respostas[i]}</mark>` : "")).join("")}</p>`;
     }
     case "tabela":
-      return ex.marcar.some(Array.isArray) ? `<p class="gabarito-note">Linhas em amarelo: as que deviam ser marcadas. Em linhas repetidas, basta marcar uma das cópias.</p>` : `<p class="gabarito-note">Linhas em amarelo: as que deviam ser marcadas.</p>`;
+      return `<p class="gabarito-note">${t("Linhas em amarelo: as que deviam ser marcadas.")}${ex.marcar.some(Array.isArray) ? " " + t("Em linhas repetidas, basta marcar uma das cópias.") : ""}</p>`;
     default:
       return "";
   }
@@ -469,7 +469,7 @@ document.addEventListener("click", (event) => {
       if (!jaEscolhido) {
         cartao.setAttribute("aria-pressed", "true");
         raiz.classList.add("picking");
-        raiz.querySelector(".ex-feedback").innerHTML = `<p class="ex-msg info">Agora toque no lugar onde esse cartão deve ficar.</p>`;
+        raiz.querySelector(".ex-feedback").innerHTML = `<p class="ex-msg info">${t("Agora toque no lugar onde esse cartão deve ficar.")}</p>`;
       }
       return;
     }
@@ -525,7 +525,7 @@ document.addEventListener("click", (event) => {
     const at = treino.atual;
     at.dica = true;
     const caixa = raiz.querySelector(".ex-hint");
-    caixa.innerHTML = `${icon("bulb")}<p><strong>Dica:</strong> ${at.ex.dica}</p>`;
+    caixa.innerHTML = `${icon("bulb")}<p><strong>${t("Dica:")}</strong> ${at.ex.dica}</p>`;
     caixa.hidden = false;
     botao.remove();
   } else if ("trainNext" in d) {

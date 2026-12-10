@@ -1,4 +1,5 @@
-// Cada linha contém enunciado, resposta, dois distratores e explicação.
+// Quiz: cada linha tem enunciado | resposta certa | distrator | distrator | explicação.
+// Não use "|" dentro dos textos.
 const quizText = {
 lago: `
 Onde Marina procuraria a foto original da banca?|No Data Lake|No Data Warehouse, junto às tabelas|No Data Mart de Vendas|O lago é um lugar para preservar o arquivo no formato em que chegou.
@@ -313,18 +314,3 @@ Qual frase combina Mesh e Fabric para memorizar?|O bairro cuida. A estrada conec
 Qual é o macete das estradas inteligentes?|Encontrar, conectar e controlar a passagem|Guardar, preparar e recortar para cada área|Cuidar, publicar e cobrar pelo uso dos dados|Placas para encontrar, estradas para conectar e cancelas para controlar quem passa.
 `
 };
-
-// O id vem do texto do enunciado (e não da posição da linha), para o progresso salvo
-// continuar valendo quando perguntas forem incluídas ou removidas.
-const questionId = (topic, prompt) => {
-  let hash = 5381;
-  for (const char of prompt) hash = ((hash * 33) ^ char.codePointAt(0)) >>> 0;
-  return `${topic}-${hash.toString(36)}`;
-};
-
-const questions = Object.entries(quizText).flatMap(([topic, block]) =>
-  block.trim().split("\n").map((row) => {
-    const [prompt, correct, distractorA, distractorB, reason] = row.split("|").map((item) => item.trim());
-    return { id: questionId(topic, prompt), topic, prompt, options: [correct, distractorA, distractorB], reason };
-  })
-);

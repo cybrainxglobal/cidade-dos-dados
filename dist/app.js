@@ -43,9 +43,9 @@ const ASSETS = {
   marina: assetUrl("marina", "assets/marina.jpg"),
   bussola: assetUrl("bussola", "assets/bussola.svg")
 };
-const guide = (text) => `<div class="guide"><img src="${ASSETS.marina}" width="54" height="54" alt=""><div><strong>Marina <span>· sua guia</span></strong><p>${text}</p></div></div>`;
+const guide = (text) => `<div class="guide"><img src="${ASSETS.marina}" width="54" height="54" alt=""><div><strong>Marina <span>· ${t("sua guia")}</span></strong><p>${text}</p></div></div>`;
 const action = (go, text, style = "primary", glyph = "") => `<button type="button" class="button ${style}" data-go="${go}">${glyph ? icon(glyph) : ""}${text}</button>`;
-const docs = (url) => `<a class="doc-link" href="${url}" target="_blank" rel="noopener noreferrer">Documentação oficial</a>`;
+const docs = (url) => `<a class="doc-link" href="${url}" target="_blank" rel="noopener noreferrer">${t("Documentação oficial")}</a>`;
 const mapImage = `<img class="town-image" src="${ASSETS.cidade}" width="1536" height="1024" alt="">`;
 const main = document.querySelector("#view");
 const tour = document.querySelector("#tour");
@@ -53,10 +53,26 @@ const dialog = document.querySelector("#dialog");
 const placeList = paradas.filter((stop) => stop.termo);
 const routes = ["mapa", ...paradas.map((stop) => stop.id), "cenarios", "desafio", "quiz", "glossario", "mapa-mental", "cidade-3d"];
 const caseIds = cenarios.map((entry) => entry.id);
+// O id vem do texto do enunciado (e não da posição da linha), para o progresso salvo
+// continuar valendo quando perguntas forem incluídas ou removidas.
+const questionId = (topic, prompt) => {
+  let hash = 5381;
+  for (const char of prompt) hash = ((hash * 33) ^ char.codePointAt(0)) >>> 0;
+  return `${topic}-${hash.toString(36)}`;
+};
+
+const questions = Object.entries(quizText).flatMap(([topic, block]) =>
+  block.trim().split("\n").map((row) => {
+    const [prompt, correct, distractorA, distractorB, reason] = row.split("|").map((item) => item.trim());
+    return { id: questionId(topic, prompt), topic, prompt, options: [correct, distractorA, distractorB], reason };
+  })
+);
 const questionsById = new Map(questions.map((q) => [q.id, q]));
-const QUIZ_KEY = "cidade-dos-dados-quiz-v2";
+// O id da pergunta vem do enunciado, que muda com o idioma: cada idioma guarda a sua rodada.
+const QUIZ_KEY = "cidade-dos-dados-quiz-v2" + (IDIOMA_ATUAL === "pt" ? "" : "-" + IDIOMA_ATUAL);
 let locationId = readRoute();
-let caseFilter = "Todos";
+// Filtro dos cenários: "*" mostra todos; os outros valores são os temas (já no idioma escolhido).
+let caseFilter = "*";
 let currentQuiz = readQuiz();
 let quizSetup = false;
 
@@ -134,9 +150,9 @@ function mapArrows() {
 
 // Papel de cada caixa do fluxo na cidade: origem (chuva), tratamento (esteira), uso ou um conceito.
 const lugaresExtras = {
-  chuva: { nome: "Chuva de dados", icon: "rain", color: "blue", go: "chuva" },
-  esteira: { nome: "Esteira (ETL)", icon: "filter", color: "peach", go: "mercado" },
-  uso: { nome: "Quem usa", icon: "chart", color: "uso", go: "" }
+  chuva: { nome: t("Chuva de dados"), icon: "rain", color: "blue", go: "chuva" },
+  esteira: { nome: t("Esteira (ETL)"), icon: "filter", color: "peach", go: "mercado" },
+  uso: { nome: t("Quem usa"), icon: "chart", color: "uso", go: "" }
 };
 
 function lugarDoCaso(id) {
@@ -149,27 +165,27 @@ function seloLugar(id) {
   const lugar = lugarDoCaso(id);
   const corpo = `${icon(lugar.icon)}<span>${lugar.nome}</span>`;
   return lugar.go
-    ? `<button type="button" class="flow-place ${lugar.color}" data-go="${lugar.go}" title="Ver na cidade">${corpo}</button>`
+    ? `<button type="button" class="flow-place ${lugar.color}" data-go="${lugar.go}" title="${t("Ver na cidade")}">${corpo}</button>`
     : `<span class="flow-place ${lugar.color}">${corpo}</span>`;
 }
 
-const memoria = (texto, pergunta) => `<div class="memory">${icon("bulb")}<p><strong>Macete da Marina</strong><br>${texto}${pergunta ? `<span class="memory-q"><strong>Pergunta-chave:</strong> ${pergunta}</span>` : ""}</p></div>`;
+const memoria = (texto, pergunta) => `<div class="memory">${icon("bulb")}<p><strong>${t("Macete da Marina")}</strong><br>${texto}${pergunta ? `<span class="memory-q"><strong>${t("Pergunta-chave:")}</strong> ${pergunta}</span>` : ""}</p></div>`;
 
 // Diagrama do cenário: caixas ligadas por setas, com o que viaja em cada trecho
 // e o lugar da cidade que cada caixa representa.
 function renderFlow(entry, usados = new Set()) {
   return `<figure class="flow">
-    <figcaption>${icon("route")} Fluxo dos dados <span>siga as setas: de onde o dado nasce até quem decide. A etiqueta de cada etapa mostra o lugar dela na cidade.</span></figcaption>
+    <figcaption>${icon("route")} ${t("Fluxo dos dados")} <span>${t("siga as setas: de onde o dado nasce até quem decide. A etiqueta de cada etapa mostra o lugar dela na cidade.")}</span></figcaption>
     <ol class="flow-steps">${entry.fluxo.map(([name, detail, glyph], i) => `<li class="flow-node">
         <span class="flow-number">${i + 1}</span>${colorIcon(glyph, entry.cor)}
         <span class="flow-text"><strong>${name}</strong><small>${detail}</small></span>
-        <span class="flow-tag"><span class="sr-only">Na cidade: </span>${seloLugar(entry.lugares[i][0])}<small>${entry.lugares[i][1]}</small></span>
-      </li>${i < entry.fluxo.length - 1 ? `<li class="flow-arrow"><span class="flow-label"><span class="sr-only">envia para a próxima etapa: </span>${entry.setas[i]}</span>
+        <span class="flow-tag"><span class="sr-only">${t("Na cidade:")} </span>${seloLugar(entry.lugares[i][0])}<small>${entry.lugares[i][1]}</small></span>
+      </li>${i < entry.fluxo.length - 1 ? `<li class="flow-arrow"><span class="flow-label"><span class="sr-only">${t("envia para a próxima etapa:")} </span>${entry.setas[i]}</span>
         <svg viewBox="0 0 64 20" aria-hidden="true"><path class="flow-line" d="M2 10h52"/><path class="flow-head" d="m50 3 10 7-10 7z"/></svg></li>` : ""}`).join("")}</ol>
     <div class="flow-city">
-      <h3>${icon("flag")} Os conceitos da cidade neste fluxo</h3>
+      <h3>${icon("flag")} ${t("Os conceitos da cidade neste fluxo")}</h3>
       <ul>${entry.cidade.map(([id, texto]) => `<li>${seloLugar(id)}<p>${comGlossario(texto, usados, 2)}</p></li>`).join("")}</ul>
-      ${entry.fora ? `<p class="flow-out"><strong>E os outros lugares?</strong> ${entry.fora}</p>` : ""}
+      ${entry.fora ? `<p class="flow-out"><strong>${t("E os outros lugares?")}</strong> ${entry.fora}</p>` : ""}
     </div>
   </figure>`;
 }
@@ -178,7 +194,7 @@ function renderMap() {
   return `<div class="map-picture">
     ${mapImage}
     ${mapArrows()}
-    <span class="map-caption"><img src="${ASSETS.bussola}" width="20" height="20" alt="">Mapa interativo · as setas mostram o caminho dos dados</span>
+    <span class="map-caption"><img src="${ASSETS.bussola}" width="20" height="20" alt="">${t("Mapa interativo · as setas mostram o caminho dos dados")}</span>
     ${placeList.map((stop) => `<button class="map-pin ${stop.color}" style="--x:${stop.x}%;--y:${stop.y}%" type="button" data-go="${stop.id}" aria-label="${stop.termo}: ${stop.lugar}">
       ${icon(stop.icon)}<span class="pin-label" aria-hidden="true"><b>${stop.lugar}</b><small>${stop.termo}</small></span>
     </button>`).join("")}
@@ -188,12 +204,12 @@ function renderMap() {
 function renderHome() {
   return `<section class="hero">
     <div class="hero-copy">
-      <div class="eyebrow">${icon("flag")} Um passeio com Marina</div>
-      <h1 tabindex="-1">Cidade dos<br class="hero-break"> Dados<span class="title-dot">.</span></h1>
-      <p class="hero-subtitle">O mistério dos 12 pedidos</p>
-      <p class="hero-description">Domingo de feira: o painel da barraca da Dona Lu contou 12 pedidos, mas o Financeiro só confirmou 9. Quem está certo? Siga a Marina pela cidade, resolva uma missão em cada parada e junte as pistas.</p>
-      <div class="hero-actions">${action("chuva", "Começar passeio", "primary", "flag")}${action("quiz", "Jogar quiz", "quiet")}${action("cidade-3d", "Ver a cidade em 3D", "quiet", "cube")}</div>
-      ${guide("Oi, eu sou a Marina! A Dona Lu vende pães na feira e está preocupada: o painel diz uma coisa, o Financeiro diz outra. Cada lugar desta cidade esconde uma pista. Bora investigar?")}
+      <div class="eyebrow">${icon("flag")} ${t("Um passeio com Marina")}</div>
+      <h1 tabindex="-1">${t("Cidade dos")}<br class="hero-break"> ${t("Dados")}<span class="title-dot">.</span></h1>
+      <p class="hero-subtitle">${t("O mistério dos 12 pedidos")}</p>
+      <p class="hero-description">${t("Domingo de feira: o painel da barraca da Dona Lu contou 12 pedidos, mas o Financeiro só confirmou 9. Quem está certo? Siga a Marina pela cidade, resolva uma missão em cada parada e junte as pistas.")}</p>
+      <div class="hero-actions">${action("chuva", t("Começar passeio"), "primary", "flag")}${action("quiz", t("Jogar quiz"), "quiet")}${action("cidade-3d", t("Ver a cidade em 3D"), "quiet", "cube")}</div>
+      ${guide(t("Oi, eu sou a Marina! A Dona Lu vende pães na feira e está preocupada: o painel diz uma coisa, o Financeiro diz outra. Cada lugar desta cidade esconde uma pista. Bora investigar?"))}
       ${resumoCaderno()}
     </div>
     ${renderMap()}
@@ -201,11 +217,11 @@ function renderHome() {
 }
 
 function renderTour() {
-  return `<div class="tour-heading"><h2>Paradas do passeio <small>${totalPistas()} de ${paradasComPista().length} pistas</small></h2><button type="button" data-go="resumo" class="text-button">Ver resumo</button></div>
+  return `<div class="tour-heading"><h2>${t("Paradas do passeio")} <small>${t("{n} de {total} pistas", { n: totalPistas(), total: paradasComPista().length })}</small></h2><button type="button" data-go="resumo" class="text-button">${t("Ver resumo")}</button></div>
     <div class="tour-grid">${placeList.map((stop) => `<button type="button" class="stop-card" data-go="${stop.id}" ${stop.id === locationId ? 'aria-current="step"' : ""}>
       ${colorIcon(stop.icon, stop.color)}
       <span><strong>${stop.termo}</strong><small>${stop.lugar}</small></span>
-      ${pistas[stop.id] ? `<span class="visited" title="Pista coletada">${icon("check")}</span>` : ""}
+      ${pistas[stop.id] ? `<span class="visited" title="${t("Pista coletada")}">${icon("check")}</span>` : ""}
     </button>`).join("")}</div>`;
 }
 
@@ -214,16 +230,16 @@ function renderStop(stop, index) {
   const next = paradas[index + 1]?.id || "quiz";
   return `<section class="scene">
     <div class="scene-copy">
-      <div class="step-track"><span>Parada ${index + 1} de ${paradas.length}</span><progress aria-label="Progresso do passeio" max="${paradas.length}" value="${index + 1}"></progress></div>
+      <div class="step-track"><span>${t("Parada {n} de {total}", { n: index + 1, total: paradas.length })}</span><progress aria-label="${t("Progresso do passeio")}" max="${paradas.length}" value="${index + 1}"></progress></div>
       <div class="eyebrow">${icon(stop.icon)} ${stop.termo || stop.lugar}</div>
       <h1 tabindex="-1">${stop.titulo}<span class="title-dot">.</span></h1>
       ${guide(stop.guia)}
       <p class="scene-explanation">${comGlossario(stop.explicacao)}</p>
       ${memoria(stop.macete, stop.pergunta)}
-      <button class="text-button info-button" type="button" data-detail="${stop.id}">${icon("info")} Entender a fundo</button>
+      <button class="text-button info-button" type="button" data-detail="${stop.id}">${icon("info")} ${t("Entender a fundo")}</button>
       <div class="scene-actions">
-        ${action(prev, "Voltar", "secondary")}
-        ${action(next, next === "quiz" ? "Jogar quiz" : "Avançar")}
+        ${action(prev, t("Voltar"), "secondary")}
+        ${action(next, next === "quiz" ? t("Jogar quiz") : t("Avançar"))}
       </div>
     </div>
     <div class="scene-right">
@@ -235,8 +251,8 @@ function renderStop(stop, index) {
 
 function renderTools(stop) {
   return `<section class="tools" aria-labelledby="tools-title">
-    <h2 id="tools-title">Ferramentas na vida real</h2>
-    <div class="tools-grid">${stop.ferramentas.map(([vendor, title], i) => `<button type="button" class="tool-card" data-tool="${i}" aria-label="Entender ${title} da ${vendor}">
+    <h2 id="tools-title">${t("Ferramentas na vida real")}</h2>
+    <div class="tools-grid">${stop.ferramentas.map(([vendor, title], i) => `<button type="button" class="tool-card" data-tool="${i}" aria-label="${t("Entender {ferramenta} da {empresa}", { ferramenta: title, empresa: vendor })}">
       ${vendorMark(i)}<span><small>${vendor}</small><strong>${title}</strong></span>${icon("info", "tool-info")}
     </button>`).join("")}</div>
   </section>`;
@@ -252,32 +268,33 @@ function vendorMark(i) {
 }
 
 function renderCases() {
-  const filters = ["Todos", "Operação", "Arquivos", "Integração", "Análise", "Privacidade"];
+  // Os temas vêm dos próprios cenários, na ordem em que aparecem pela primeira vez.
+  const filters = [["*", t("Todos")], ...[...new Set(cenarios.map((entry) => entry.tema))].map((tema) => [tema, tema])];
   const done = cenarios.reduce((sum, entry) => sum + niveisConcluidos(entry.id), 0);
   return `<section class="cases">
-    <div class="section-lead"><div class="eyebrow">${icon("route")} A cidade na prática</div>
-    <h1 tabindex="-1">Cenários do cotidiano<span class="title-dot">.</span></h1>
-    <p>Da reserva de uma sala à conciliação do Pix. Abra um caso, siga as setas do fluxo de dados e treine em três níveis: Iniciante, Intermediário e Avançado.</p></div>
+    <div class="section-lead"><div class="eyebrow">${icon("route")} ${t("A cidade na prática")}</div>
+    <h1 tabindex="-1">${t("Cenários do cotidiano")}<span class="title-dot">.</span></h1>
+    <p>${t("Da reserva de uma sala à conciliação do Pix. Abra um caso, siga as setas do fluxo de dados e treine em três níveis: Iniciante, Intermediário e Avançado.")}</p></div>
     <div class="cases-cta">
-      <div><strong>${done} de ${cenarios.length * 3}</strong> níveis concluídos<progress max="${cenarios.length * 3}" value="${done}" aria-label="Níveis concluídos nos cenários"></progress></div>
-      ${action("desafio", "Desafio misto", "primary", "flag")}
+      <div>${t("<strong>{n} de {total}</strong> níveis concluídos", { n: done, total: cenarios.length * 3 })}<progress max="${cenarios.length * 3}" value="${done}" aria-label="${t("Níveis concluídos nos cenários")}"></progress></div>
+      ${action("desafio", t("Desafio misto"), "primary", "flag")}
     </div>
-    <div class="filter-list" role="group" aria-label="Filtrar cenários">${filters.map((label) => `<button type="button" class="filter-chip" data-filter="${label}" aria-pressed="${label === caseFilter}">${label}</button>`).join("")}</div>
+    <div class="filter-list" role="group" aria-label="${t("Filtrar cenários")}">${filters.map(([valor, label]) => `<button type="button" class="filter-chip" data-filter="${valor}" aria-pressed="${valor === caseFilter}">${label}</button>`).join("")}</div>
     <div class="case-grid">${caseCards()}</div>
   </section>`;
 }
 
 function caseCards() {
   return cenarios
-    .filter((entry) => caseFilter === "Todos" || caseFilter === entry.tema)
+    .filter((entry) => caseFilter === "*" || caseFilter === entry.tema)
     .map((entry) => {
       const levels = niveisConcluidos(entry.id);
       return `<button type="button" class="case-card" data-go="caso-${entry.id}">
       ${colorIcon(entry.icon, entry.cor)}<strong>${entry.titulo}</strong>
       <span class="case-problem-short">${entry.problema}</span>
       <span class="case-tags">${entry.tags.map((tag) => `<span>${tag}</span>`).join("")}</span>
-      <span class="case-more">${icon("arrow")} Ver fluxo e treinar
-        <span class="case-levels" title="${levels} de 3 níveis concluídos"><span class="sr-only">${levels} de 3 níveis concluídos</span>${[1, 2, 3].map((n) => `<i class="${n <= levels ? "on" : ""}"></i>`).join("")}</span></span>
+      <span class="case-more">${icon("arrow")} ${t("Ver fluxo e treinar")}
+        <span class="case-levels" title="${t("{n} de 3 níveis concluídos", { n: levels })}"><span class="sr-only">${t("{n} de 3 níveis concluídos", { n: levels })}</span>${[1, 2, 3].map((n) => `<i class="${n <= levels ? "on" : ""}"></i>`).join("")}</span></span>
     </button>`;
     }).join("");
 }
@@ -288,35 +305,35 @@ function renderCase(entry) {
   const next = cenarios[index + 1];
   const usados = new Set();
   return `<section class="case-page">
-    <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} Todos os cenários</button>
+    <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} ${t("Todos os cenários")}</button>
     <div class="case-hero">
       <div class="eyebrow">${icon(entry.icon)} ${entry.tema} · ${entry.tags.join(" · ")}</div>
       <h1 tabindex="-1">${entry.titulo}<span class="title-dot">.</span></h1>
-      <p class="case-problem"><strong>O problema:</strong> ${entry.problema}</p>
+      <p class="case-problem"><strong>${t("O problema:")}</strong> ${entry.problema}</p>
     </div>
     ${renderFlow(entry, usados)}
     <div class="case-layout">
       <section class="case-story" aria-labelledby="story-title">
-        <h2 id="story-title">O trajeto, passo a passo</h2>
+        <h2 id="story-title">${t("O trajeto, passo a passo")}</h2>
         <ol class="case-path">${entry.percurso.map(([stage, story]) => `<li><strong>${stage}</strong><p>${comGlossario(story, usados, 2)}</p></li>`).join("")}</ol>
         ${memoria(entry.macete)}
         ${docs(entry.url)}
       </section>
       ${trainerBox(entry.id)}
     </div>
-    <nav class="case-nav" aria-label="Outros cenários">
-      ${prev ? action("caso-" + prev.id, "Anterior: " + prev.titulo, "secondary", "back") : "<span></span>"}
-      ${next ? action("caso-" + next.id, "Próximo: " + next.titulo, "secondary", "arrow") : action("desafio", "Fazer o desafio misto", "primary", "flag")}
+    <nav class="case-nav" aria-label="${t("Outros cenários")}">
+      ${prev ? action("caso-" + prev.id, t("Anterior:") + " " + prev.titulo, "secondary", "back") : "<span></span>"}
+      ${next ? action("caso-" + next.id, t("Próximo:") + " " + next.titulo, "secondary", "arrow") : action("desafio", t("Fazer o desafio misto"), "primary", "flag")}
     </nav>
   </section>`;
 }
 
 function renderChallenge() {
   return `<section class="cases challenge">
-    <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} Todos os cenários</button>
-    <div class="section-lead"><div class="eyebrow">${icon("flag")} Treino misto</div>
-    <h1 tabindex="-1">Desafio da cidade<span class="title-dot">.</span></h1>
-    <p>Exercícios sorteados de todos os ${cenarios.length} cenários. Quanto mais alto o nível, menos ajuda você recebe — e mais você precisa entender, não decorar.</p></div>
+    <button type="button" class="text-button back-link" data-go="cenarios">${icon("back")} ${t("Todos os cenários")}</button>
+    <div class="section-lead"><div class="eyebrow">${icon("flag")} ${t("Treino misto")}</div>
+    <h1 tabindex="-1">${t("Desafio da cidade")}<span class="title-dot">.</span></h1>
+    <p>${t("Exercícios sorteados de todos os {n} cenários. Quanto mais alto o nível, menos ajuda você recebe — e mais você precisa entender, não decorar.", { n: cenarios.length })}</p></div>
     ${trainerBox("misto")}
   </section>`;
 }
@@ -334,6 +351,7 @@ document.addEventListener("click", (event) => {
   const button = event.target.closest("button");
   if (!button) return;
   const d = button.dataset;
+  if (d.idioma) return trocarIdioma(d.idioma);
   if (d.go) {
     go(d.go);
     const alvo = d.ancora && document.getElementById(d.ancora);
@@ -346,12 +364,12 @@ document.addEventListener("click", (event) => {
   if (d.termo) return abrirTermo(d.termo);
   if (d.detail) {
     const stop = paradas.find((s) => s.id === d.detail);
-    return openDialog("Entender a fundo", stop.termo || stop.titulo, `<p>${comGlossario(stop.fundo)}</p>${memoria(stop.macete, stop.pergunta)}`);
+    return openDialog(t("Entender a fundo"), stop.termo || stop.titulo, `<p>${comGlossario(stop.fundo)}</p>${memoria(stop.macete, stop.pergunta)}`);
   }
   if ("tool" in d) {
     const stop = paradas.find((s) => s.id === locationId);
     const [vendor, title, description, example, caution, url] = stop.ferramentas[Number(d.tool)];
-    return openDialog(vendor, title, `<p>${comGlossario(description)}</p><h3>Na feira</h3><p>${example}</p><h3>O que você precisa combinar</h3><p>${caution}</p>${docs(url)}`);
+    return openDialog(vendor, title, `<p>${comGlossario(description)}</p><h3>${t("Na feira")}</h3><p>${example}</p><h3>${t("O que você precisa combinar")}</h3><p>${caution}</p>${docs(url)}`);
   }
   if (d.filter) {
     caseFilter = d.filter;
@@ -463,26 +481,26 @@ function answerQuiz(answer) {
 
 function quizFeedback(q, answer) {
   const stop = paradas.find((s) => s.id === q.topic);
-  const review = answer === 0 ? "" : `<button type="button" class="text-button" data-go="${stop.id}">Rever a parada ${stop.termo}</button>`;
-  return `<div class="answer-feedback ${answer === 0 ? "good" : "review"}"><strong>${answer === 0 ? "Você acertou!" : "Resposta certa: " + q.options[0]}</strong><p>${comGlossario(q.reason)}</p>${review}</div>`;
+  const review = answer === 0 ? "" : `<button type="button" class="text-button" data-go="${stop.id}">${t("Rever a parada {parada}", { parada: stop.termo })}</button>`;
+  return `<div class="answer-feedback ${answer === 0 ? "good" : "review"}"><strong>${answer === 0 ? t("Você acertou!") : t("Resposta certa:") + " " + q.options[0]}</strong><p>${comGlossario(q.reason)}</p>${review}</div>`;
 }
 
 function renderQuiz() {
   if (!currentQuiz || quizSetup) {
-    return `<section class="quiz-shell"><div class="section-lead"><div class="eyebrow">${icon("check")} Aprenda jogando</div><h1 tabindex="-1">Quiz da cidade<span class="title-dot">.</span></h1>
-      <p>São ${questions.length} perguntas explicadas. Escolha uma rodada e descubra o que você já consegue aplicar.</p></div>
+    return `<section class="quiz-shell"><div class="section-lead"><div class="eyebrow">${icon("check")} ${t("Aprenda jogando")}</div><h1 tabindex="-1">${t("Quiz da cidade")}<span class="title-dot">.</span></h1>
+      <p>${t("São {n} perguntas explicadas. Escolha uma rodada e descubra o que você já consegue aplicar.", { n: questions.length })}</p></div>
       <div class="quiz-card quiz-setup">
-        <label for="quiz-theme">Tema</label><select id="quiz-theme"><option value="todos">Todos os conceitos</option>${placeList.map((s) => `<option value="${s.id}">${s.termo} · ${s.lugar}</option>`).join("")}</select>
-        <label for="quiz-length">Tamanho da rodada</label><select id="quiz-length"><option value="10">10 perguntas</option><option value="25">25 perguntas</option><option value="todas">Todas do tema escolhido (50 por tema)</option></select>
-        <div class="quiz-actions"><button type="button" class="button primary" data-quiz-start>Começar rodada</button>${currentQuiz ? '<button type="button" class="button secondary" data-quiz-resume>Retomar rodada anterior</button>' : ""}</div>
+        <label for="quiz-theme">${t("Tema")}</label><select id="quiz-theme"><option value="todos">${t("Todos os conceitos")}</option>${placeList.map((s) => `<option value="${s.id}">${s.termo} · ${s.lugar}</option>`).join("")}</select>
+        <label for="quiz-length">${t("Tamanho da rodada")}</label><select id="quiz-length"><option value="10">${t("{n} perguntas", { n: 10 })}</option><option value="25">${t("{n} perguntas", { n: 25 })}</option><option value="todas">${t("Todas do tema escolhido (50 por tema)")}</option></select>
+        <div class="quiz-actions"><button type="button" class="button primary" data-quiz-start>${t("Começar rodada")}</button>${currentQuiz ? `<button type="button" class="button secondary" data-quiz-resume>${t("Retomar rodada anterior")}</button>` : ""}</div>
       </div></section>`;
   }
 
   const { ids, index, answers, orders } = currentQuiz;
   const correct = Object.values(answers).filter((answer) => answer === 0).length;
   if (index >= ids.length) {
-    return `<section class="quiz-shell"><div class="section-lead"><div class="eyebrow">${icon("flag")} Rodada concluída</div><h1 tabindex="-1">${correct} de ${ids.length}<span class="title-dot">.</span></h1><p>${correct === ids.length ? "Você acertou todas as perguntas desta rodada!" : "Reforce a memória jogando de novo com as perguntas que você errou."}</p></div>
-      <div class="quiz-actions"><button type="button" class="button primary" data-quiz-setup>Escolher outra rodada</button>${correct < ids.length ? '<button type="button" class="button secondary" data-quiz-retry>Refazer erros</button>' : ""}<button type="button" class="text-button" data-quiz-prev>Ver última resposta</button></div></section>`;
+    return `<section class="quiz-shell"><div class="section-lead"><div class="eyebrow">${icon("flag")} ${t("Rodada concluída")}</div><h1 tabindex="-1">${t("{n} de {total}", { n: correct, total: ids.length })}<span class="title-dot">.</span></h1><p>${correct === ids.length ? t("Você acertou todas as perguntas desta rodada!") : t("Reforce a memória jogando de novo com as perguntas que você errou.")}</p></div>
+      <div class="quiz-actions"><button type="button" class="button primary" data-quiz-setup>${t("Escolher outra rodada")}</button>${correct < ids.length ? `<button type="button" class="button secondary" data-quiz-retry>${t("Refazer erros")}</button>` : ""}<button type="button" class="text-button" data-quiz-prev>${t("Ver última resposta")}</button></div></section>`;
   }
 
   const id = ids[index];
@@ -490,20 +508,33 @@ function renderQuiz() {
   const answered = Object.hasOwn(answers, id);
   const stop = paradas.find((s) => s.id === q.topic);
   return `<section class="quiz-shell">
-    <div class="quiz-progress"><span>Pergunta ${index + 1} de ${ids.length}</span><progress max="${ids.length}" value="${Object.keys(answers).length}" aria-label="Perguntas respondidas"></progress><button type="button" class="text-button" data-quiz-setup>Trocar rodada</button></div>
+    <div class="quiz-progress"><span>${t("Pergunta {n} de {total}", { n: index + 1, total: ids.length })}</span><progress max="${ids.length}" value="${Object.keys(answers).length}" aria-label="${t("Perguntas respondidas")}"></progress><button type="button" class="text-button" data-quiz-setup>${t("Trocar rodada")}</button></div>
     <div class="quiz-card">
       <div class="eyebrow">${icon(stop.icon)} ${stop.termo}</div>
       <h1 tabindex="-1">${q.prompt}</h1>
-      <div class="quiz-options" role="group" aria-label="Alternativas">
+      <div class="quiz-options" role="group" aria-label="${t("Alternativas")}">
         ${orders[id].map((option, i) => `<button type="button" data-quiz-answer="${option}" class="quiz-option ${answered && option === 0 ? "correct" : ""} ${answered && answers[id] === option && option !== 0 ? "incorrect" : ""}" aria-pressed="${answers[id] === option}" ${answered ? 'aria-disabled="true"' : ""}><span>${"ABC"[i]}</span>${q.options[option]}</button>`).join("")}
       </div>
       <div class="quiz-result" aria-live="polite">${answered ? quizFeedback(q, answers[id]) : ""}</div>
       <div class="quiz-actions">
-        ${index > 0 ? '<button type="button" class="button secondary" data-quiz-prev>Anterior</button>' : ""}
-        <button type="button" class="button primary" data-quiz-next ${answered ? "" : "disabled"}>${index + 1 === ids.length ? "Ver resultado" : "Próxima pergunta"}</button>
+        ${index > 0 ? `<button type="button" class="button secondary" data-quiz-prev>${t("Anterior")}</button>` : ""}
+        <button type="button" class="button primary" data-quiz-next ${answered ? "" : "disabled"}>${index + 1 === ids.length ? t("Ver resultado") : t("Próxima pergunta")}</button>
       </div>
     </div>
   </section>`;
 }
 
+// ---------- Idioma ----------
+// Traduz os textos fixos do index.html: data-t troca o texto, data-t-aria troca o aria-label.
+function traduzirPagina() {
+  document.querySelectorAll("[data-idioma]").forEach((botao) => botao.setAttribute("aria-pressed", String(botao.dataset.idioma === IDIOMA_ATUAL)));
+  if (IDIOMA_ATUAL === "pt") return;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.textContent.trim()); });
+  document.querySelectorAll("[data-t-aria]").forEach((el) => el.setAttribute("aria-label", t(el.getAttribute("aria-label"))));
+  document.title = t(document.title);
+  const descricao = document.querySelector('meta[name="description"]');
+  descricao.content = t(descricao.content);
+}
+
+traduzirPagina();
 render();
