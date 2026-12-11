@@ -2301,7 +2301,7 @@ function renderCidade3D() {
           <div class="c3d-visoes" role="group" aria-label="${t("Nomes na maquete")}">${VISOES3D.map((v) => `<button type="button" data-c3-visao="${v}" aria-pressed="${C3.visao === v}">${nomeVisao3(v)}</button>`).join("")}</div>
           <div class="c3d-chips">
             <button type="button" class="c3d-chip" data-c3="fluxos" aria-pressed="${C3.fluxos}">${icon("route")} ${t("Mostrar os fluxos dos dados")}</button>
-            <button type="button" class="c3d-chip" data-c3="mapa" aria-pressed="${C3.mapa}">${icon("bussola")} ${t("Mostrar o minimapa")}</button>
+            <button type="button" class="c3d-chip" data-c3="mapa" aria-pressed="${C3.mapa}">${icon("map")} ${t("Mostrar o minimapa")}</button>
           </div>
         </div>
         <div class="c3d-ver c3d-amb">
