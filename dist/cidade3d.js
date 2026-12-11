@@ -1,9 +1,10 @@
 // Cidade dos Dados em 3D: uma maquete low-poly desenhada em <canvas> 2D, sem bibliotecas.
 // Pacotes de dados percorrem a cidade em vários percursos: o lote do caixa (por dois caminhos:
-// lago + supermercado ou Lakehouse), os cliques em tempo real, o Data Mesh, o Data Fabric,
-// o espelhamento do banco e a publicação de uma mudança (CI/CD). Alguns lugares podem ser
-// vistos por dentro: as paredes da frente somem, como numa casa de bonecas. O percurso "Por dentro"
-// visita, estação por estação, o supermercado (Data Warehouse) e o prédio (Lakehouse).
+// lago + supermercado ou Lakehouse), os cliques em tempo real, o Data Fabric,
+// as lojas ou os bairros (Data Mart × Data Mesh, com as paradas lado a lado) e o espelhamento do banco.
+// Alguns lugares podem ser vistos por dentro: as paredes da frente somem, como numa casa de bonecas.
+// O grupo "Por dentro dos lugares" visita, estação por estação, o supermercado (Data Warehouse),
+// o prédio (Lakehouse), a usina (Spark) e a oficina do código (CI/CD).
 // Também há simulações de falha ("E se der errado?") e um jogo de perguntas ("Desafio na maquete").
 // A cidade tem dia e noite (de dia, streaming; à noite, carga em lote), carros conforme o volume de dados,
 // gente nas ruas e um minimapa que mostra para onde a câmera está olhando.
@@ -214,7 +215,19 @@ const DETALHES3D = [
   { dentro: "predio", estacao: true, andar: 4.7, p: [13.75, 6.05, -12], termo: "particao" },
   { dentro: "predio", estacao: true, andar: 4.7, p: [16.6, 5.75, -11.55], termo: "unity-catalog" },
   { dentro: "predio", estacao: true, andar: 4.7, p: [15, 6.05, -9.27], termo: "direct-lake" },
-  { dentro: "predio", estacao: true, andar: 4.7, p: [15, 5.45, -11], termo: "fato-dimensao" }
+  { dentro: "predio", estacao: true, andar: 4.7, p: [15, 5.45, -11], termo: "fato-dimensao" },
+  // Por dentro da usina (Spark)
+  { dentro: "usina", estacao: true, p: [13.85, 1.5, -15.8], termo: "notebook" },
+  { dentro: "usina", estacao: true, p: [10.95, 1.3, -16.2], termo: "particao" },
+  { dentro: "usina", estacao: true, p: [12.3, 1.05, -17.47], termo: "agregado" },
+  { dentro: "usina", estacao: true, p: [13.86, 1.35, -16.98], termo: "escala" },
+  { dentro: "usina", estacao: true, p: [13.65, 1.95, -18.1], termo: "reprocessar" },
+  { dentro: "predio", estacao: true, andar: 2.35, p: [14.6, 3.75, -11.9], termo: "delta-iceberg" },
+  // Por dentro da oficina (CI/CD)
+  { dentro: "oficina", estacao: true, p: [-1.4, 2, -19.3], termo: "git" },
+  { dentro: "oficina", estacao: true, p: [1.13, 1.7, -15.95], termo: "iac" },
+  // A vitrine do bairro do Financeiro (produto de dados)
+  { grupo: "bairros", p: [18.7, 1.45, 9.65], termo: "produto-de-dados" }
 ];
 
 function trajeto3(x, y, z) {
@@ -293,7 +306,7 @@ const ROTAS3D = [
   // "marina": onde a Marina espera em cada estação (um ponto livre, para não atravessar as prateleiras).
   // "yaw": de que lado a câmera olha a estação (com a parede do fundo atrás dela).
   // "interno": fica fora da Cidade viva (lá os pacotes andam pela cidade, não dentro dos prédios).
-  { id: "dentro-dw", familia: "dentro-dw", interno: true, cor: "#c2643f",
+  { id: "dentro-dw", familia: "dentro-dw", grupo: "dentro", casa: "mercado", interno: true, cor: "#c2643f",
     caminho: trajeto3(-2.5, 1.25, -6.8)
       .ate(-2.6, 1.3, -7.6).ate(-2.6, 1.2, -8.3).parada()
       .ate(-2.4, 1.3, -9).ate(-1.6, 1.2, -9.5).parada()
@@ -312,7 +325,7 @@ const ROTAS3D = [
       { fase: "saida", lugar: "mercado", anel: [2.6, -8.3, 0.8], foco: [2.4, 0.6, -8.3], dist: 6.5, termo: "rls", dentro: "mercado", marina: [1.95, -7.55], yaw: -0.55 },
       { fase: "saida", lugar: "mercado", anel: [2.5, -6.8, 0.8], foco: [2.3, 0.7, -6.8], dist: 6.5, termo: "modelo-semantico", dentro: "mercado", marina: [1.55, -6.55], yaw: -0.35 }
     ] },
-  { id: "dentro-lh", familia: "dentro-dw", interno: true, cor: "#c2643f",
+  { id: "dentro-lh", familia: "dentro-dw", grupo: "dentro", casa: "predio", interno: true, cor: "#3f7fa6",
     caminho: trajeto3(14.4, 1, -10.6)
       .ate(15.4, 1.2, -11.2).ate(16.3, 1.35, -11.7).parada()
       .ate(16.8, 1.2, -11).ate(17.3, 1.2, -11).ate(17.3, 3.55, -11).ate(16.4, 3.45, -11.4).parada()
@@ -331,6 +344,29 @@ const ROTAS3D = [
       { fase: "saida", lugar: "predio", anel: [16.6, -11, 0.8], foco: [16.4, 5.2, -11], dist: 6, termo: "unity-catalog", dentro: "predio", piso: 4.7, marina: [15.95, -10.5], yaw: -0.6 },
       { fase: "saida", lugar: "predio", anel: [15, -9.4, 0.8], foco: [15, 5.3, -9.7], dist: 6.5, termo: "direct-lake", dentro: "predio", piso: 4.7, marina: [14.05, -9.4], yaw: 0 }
     ] },
+  // Por dentro da usina (Spark): o pedido chega pelo tubo da passarela, o chefe (driver) faz o plano,
+  // o trabalho vira pedaços (partições), as máquinas (workers) trabalham juntas, trocam fichas (shuffle),
+  // ganham reforço quando o volume cresce, refazem só a parte perdida e o resultado volta para o prédio.
+  { id: "dentro-spark", grupo: "dentro", casa: "usina", interno: true, cor: "#d0662f",
+    caminho: trajeto3(13.85, 2.85, -15.6)
+      .ate(13.85, 1.2, -15.78).parada()
+      .ate(13.1, 1.3, -16.05).ate(12.3, 1.25, -16.3).parada()
+      .ate(11.6, 1.3, -16.15).ate(10.95, 1.2, -16.2).parada()
+      .ate(11.3, 1.45, -16.95).ate(12.3, 1.55, -17.4).parada()
+      .ate(12.3, 0.85, -17.47).parada()
+      .ate(13, 1.1, -17).ate(13.85, 1.25, -16.8).parada()
+      .ate(13.75, 1.4, -17.3).ate(13.65, 1.6, -17.75).parada()
+      .ate(13.85, 2.2, -16.4).ate(13.9, 2.9, -15.6).ate(13.9, 2.9, -12.4).ate(14.8, 3.4, -11.6).parada().fim(),
+    etapas: [
+      { fase: "entrada", lugar: "usina", anel: [13.8, -15.8, 0.6], foco: [13.8, 0.9, -15.8], dist: 6, termo: "notebook", dentro: "usina", marina: [12.95, -15.8], yaw: -0.5 },
+      { fase: "entrada", lugar: "usina", anel: [12.3, -16.3, 0.7], foco: [12.3, 0.9, -16.3], dist: 6.5, termo: "spark", dentro: "usina", marina: [11.55, -15.75], yaw: -0.35 },
+      { fase: "processamento", lugar: "usina", anel: [10.95, -16.2, 0.6], foco: [10.95, 0.85, -16.2], dist: 6, termo: "particao", dentro: "usina", marina: [11.6, -15.7], yaw: -0.55 },
+      { fase: "processamento", lugar: "usina", anel: [12.3, -18.1, 1.3], foco: [12.3, 1.1, -18.1], dist: 7.5, termo: "escala", dentro: "usina", marina: [11.35, -17], yaw: -0.3 },
+      { fase: "processamento", lugar: "usina", anel: [12.3, -17.47, 0.9], foco: [12.3, 0.5, -17.47], dist: 6.5, termo: "agregado", dentro: "usina", marina: [13.2, -16.95], yaw: -0.4 },
+      { fase: "processamento", lugar: "usina", anel: [13.85, -16.8, 0.6], foco: [13.85, 0.7, -16.8], dist: 6.5, termo: "escala", dentro: "usina", marina: [13.15, -16.45], yaw: -0.6 },
+      { fase: "processamento", lugar: "usina", anel: [13.65, -18.1, 0.6], foco: [13.65, 1.1, -18.1], dist: 6.5, termo: "reprocessar", dentro: "usina", marina: [13.3, -17], yaw: -0.5 },
+      { fase: "saida", lugar: "predio", anel: [14.8, -11.6, 0.8], foco: [14.8, 3.1, -11.6], dist: 7, termo: "delta-iceberg", dentro: "predio", piso: 2.35, marina: [15.3, -11.1], yaw: 0.3 }
+    ] },
   { id: "clique", cor: "#3d8fd6",
     caminho: trajeto3(24, 8.4, -2).arco(19.8, 1, 0, 3).parada()
       .ate(19.8, 1, -6.6).parada()
@@ -347,19 +383,41 @@ const ROTAS3D = [
       { fase: "processamento", lugar: "predio", anel: [15, -11, 1.3], foco: [15.5, 5.4, -11], dist: 17, termo: "agregado", dentro: "predio", piso: 4.7 },
       { fase: "saida", lugar: "bairros", anel: [11.6, 11, 2.8], foco: [12.5, 1, 9.6], dist: 21, termo: "direct-lake" }
     ] },
-  { id: "mesh", cor: "#2fae7d",
-    caminho: trajeto3(16.2, 0.6, 8.7).ate(17.6, 0.6, 9.9).parada()
-      .ate(18.8, 0.7, 9.9).parada()
-      .ate(17.6, 0.6, 9.9).ate(14.2, 0.55, 7).ate(15.4, 0.55, 0).ate(15, 0.55, -7).ate(15, 0.6, -8.4).parada()
-      .ate(15, 0.55, -7).ate(15.4, 0.55, 0).ate(14.2, 0.6, 7).parada()
-      .ate(16.2, 0.6, 13.4).parada().fim(),
+  // Lojas ou bairros: Data Mart × Data Mesh, com as paradas lado a lado (as mesmas perguntas para os dois).
+  // As lojas recebem um recorte pronto do supermercado central; cada bairro cuida e oferece os próprios dados.
+  { id: "marts", familia: "marts", cor: "#c9862f",
+    caminho: trajeto3(0, 0.95, -5.3).parada()
+      .ate(0, 0.6, -4.6).parada()
+      .ate(-0.5, 0.6, -0.5).ate(-1, 0.6, 3).parada()
+      .ate(-2, 0.55, 9.5).ate(-6, 0.55, 9.5).ate(-6, 0.6, 10.5).parada()
+      .ate(-6.3, 0.6, 10.4).parada()
+      .ate(-6.3, 1, 10.1).parada()
+      .ate(-6, 1, 10.2).parada().fim(),
+    etapas: [
+      { fase: "entrada", lugar: "lojas", anel: [-6, 12.5, 2.8], foco: [-3, 0, 2.5], dist: 38, termo: "data-mart" },
+      { fase: "entrada", lugar: "mercado", anel: [0, -8, 3.3], foco: [0, 1.4, -7.2], dist: 17, termo: "data-warehouse" },
+      { fase: "processamento", lugar: "estradas", anel: [-1, 3, 1.4], foco: [-1, 0.8, 2.6], dist: 17, termo: "visao" },
+      { fase: "processamento", lugar: "lojas", anel: [-6, 12.5, 1.6], foco: [-6, 1, 11.4], dist: 15, termo: "modelo-semantico", yaw: 2.55 },
+      { fase: "processamento", lugar: "mercado", anel: [-6, 12.5, 1.6], foco: [-3, 0.8, 2], dist: 31, termo: "governanca" },
+      { fase: "saida", lugar: "lojas", anel: [-6, 10.4, 1.2], foco: [-6, 1, 10.9], dist: 12, termo: "power-bi", yaw: 2.85 },
+      { fase: "saida", lugar: "lojas", anel: [-6, 12.5, 2.8], foco: [4, 0, 10.5], dist: 42, termo: "data-mart" }
+    ] },
+  { id: "mesh", familia: "marts", cor: "#2fae7d",
+    caminho: trajeto3(16.2, 0.6, 8.7).parada()
+      .ate(17.6, 0.6, 9.9).parada()
+      .ate(14.2, 0.55, 7).ate(15.4, 0.55, 0).ate(15, 0.55, -7).ate(15, 0.6, -8.4).parada()
+      .ate(15, 0.55, -7).ate(15.4, 0.55, 0).ate(14.2, 0.55, 7).ate(17.6, 0.6, 9.9).ate(18.7, 1.1, 9.65).parada()
+      .ate(17.6, 0.6, 9.9).ate(14.2, 0.6, 7).parada()
+      .ate(16.2, 0.6, 13.4).parada()
+      .ate(16.25, 0.65, 13.5).parada().fim(),
     etapas: [
       { fase: "entrada", lugar: "bairros", anel: [16, 11.5, 5.2], foco: [16, 1, 11.2], dist: 28, termo: "data-mesh" },
       { fase: "entrada", lugar: "bairros", anel: [19.3, 9.4, 2.6], foco: [18.6, 1, 9.6], dist: 18, termo: "dominio" },
-      { fase: "processamento", lugar: "bairros", anel: [19.4, 9.9, 1.2], foco: [19, 1.2, 9.9], dist: 15, termo: "produto-de-dados" },
       { fase: "processamento", lugar: "predio", anel: [15, -11, 3.2], foco: [14.2, 2.5, -13.2], dist: 27, termo: "autosservico" },
+      { fase: "processamento", lugar: "bairros", anel: [18.7, 9.65, 0.9], foco: [18.7, 0.8, 9.65], dist: 9, termo: "produto-de-dados", marina: [17.85, 10.2], yaw: -1.9 },
       { fase: "processamento", lugar: "bairros", anel: [14.2, 7, 1.6], foco: [14.5, 1, 8.5], dist: 20, termo: "governanca-federada" },
-      { fase: "saida", lugar: "bairros", anel: [16.3, 15.3, 2.4], foco: [16, 1, 14], dist: 19, termo: "data-mesh" }
+      { fase: "saida", lugar: "bairros", anel: [16.3, 15.3, 2.4], foco: [16, 1, 14], dist: 19, termo: "data-mesh" },
+      { fase: "saida", lugar: "bairros", anel: [16, 11.5, 5.2], foco: [4, 0, 10.5], dist: 42, termo: "dominio" }
     ] },
   { id: "fabric", cor: "#b54a6b",
     caminho: trajeto3(17.6, 0.6, 9.9).ate(14.2, 0.55, 7).ate(11, 0.6, 6.42).parada()
@@ -388,19 +446,27 @@ const ROTAS3D = [
       { fase: "processamento", lugar: "lago", anel: [-13.9, -5, 1.2], foco: [-13.6, 0.4, -5.6], dist: 17, termo: "mirroring" },
       { fase: "saida", lugar: "mercado", anel: [-3.7, -8.8, 1.3], foco: [-2, 1, -8.2], dist: 18, termo: "oltp-olap" }
     ] },
-  { id: "cicd", grupo: "mais", cor: "#8b5fbf",
-    caminho: trajeto3(-3, 1.2, -17.6).ate(-1.3, 1.15, -17.3).parada()
-      .ate(0.6, 1.05, -17.3).parada()
-      .ate(2, 0.8, -17.4).ate(3.1, 0.8, -17.6).parada()
-      .ate(5.3, 0.8, -17.6).parada()
+  // Por dentro da oficina do código (CI/CD): o ramo na bancada, o histórico na parede, a revisão,
+  // o portão dos testes, a caixa da versão, as garagens Dev e Teste e, por fim, a esteira de verdade.
+  { id: "cicd", grupo: "dentro", casa: "oficina", interno: true, cor: "#8b5fbf",
+    caminho: trajeto3(-2.6, 1.1, -15.6)
+      .ate(-3, 1.2, -17.45).parada()
+      .ate(-2, 1.3, -18.6).ate(-1.4, 1.3, -19.05).parada()
+      .ate(-0.75, 1.3, -18.5).ate(-1.3, 1.15, -17.3).parada()
+      .ate(-0.3, 1.1, -17.3).ate(0.6, 1, -17.3).parada()
+      .ate(1.13, 1.35, -15.9).parada()
+      .ate(1.05, 1, -15.3).ate(1.4, 0.8, -14.6).ate(3.1, 0.8, -15.6).ate(3.1, 0.8, -17.4).parada()
+      .ate(3.1, 0.8, -15.8).ate(5.3, 0.8, -15.8).ate(5.3, 0.8, -17.4).parada()
       .ate(5.3, 0.55, -15.6).ate(4.6, 0.55, -11.5).ate(4, 0.55, -5.4).ate(0, 0.55, -4.5).ate(-1.4, 1, -5.6).ate(-3.1, 1.05, -7.4).ate(-6.7, 1.05, -5.1).parada().fim(),
     etapas: [
-      { fase: "entrada", lugar: "oficina", anel: [-3, -17.6, 1], foco: [-2.2, 0.8, -17.4], dist: 14, termo: "git", dentro: "oficina" },
-      { fase: "entrada", lugar: "oficina", anel: [-1.3, -17.3, 1], foco: [-1, 0.8, -17.3], dist: 14, termo: "pull-request", dentro: "oficina" },
-      { fase: "processamento", lugar: "oficina", anel: [0.6, -17.3, 1], foco: [0.4, 0.9, -17.3], dist: 14, termo: "testes", dentro: "oficina" },
-      { fase: "processamento", lugar: "oficina", anel: [3.1, -17.6, 1.2], foco: [3.6, 0.8, -17.4], dist: 15, termo: "ambientes" },
-      { fase: "processamento", lugar: "oficina", anel: [5.3, -17.6, 1.2], foco: [5, 0.8, -17.4], dist: 15, termo: "ambientes" },
-      { fase: "saida", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "ci-cd" }
+      { fase: "entrada", lugar: "oficina", anel: [-3, -17.65, 0.8], foco: [-3, 0.9, -17.7], dist: 6.5, termo: "git", dentro: "oficina", marina: [-2.15, -16.6], yaw: 0.4 },
+      { fase: "entrada", lugar: "oficina", anel: [-1.4, -19, 0.7], foco: [-1.4, 1.2, -19.3], dist: 6.5, termo: "git", dentro: "oficina", marina: [-2.2, -18.75], yaw: 0.2 },
+      { fase: "processamento", lugar: "oficina", anel: [-1.3, -17.3, 0.75], foco: [-1.3, 0.8, -17.3], dist: 6.5, termo: "pull-request", dentro: "oficina", marina: [-0.45, -16.4], yaw: 0.1 },
+      { fase: "processamento", lugar: "oficina", anel: [0.6, -17.3, 0.8], foco: [0.6, 1.1, -17.3], dist: 6.8, termo: "testes", dentro: "oficina", marina: [-0.25, -15.95], yaw: -0.2 },
+      { fase: "processamento", lugar: "oficina", anel: [1.13, -15.9, 0.55], foco: [1.13, 0.9, -15.9], dist: 6.3, termo: "iac", dentro: "oficina", marina: [0.2, -15.75], yaw: -0.15 },
+      { fase: "processamento", lugar: "oficina", anel: [3.1, -17.6, 1.1], foco: [3.1, 0.8, -17.5], dist: 8, termo: "ambientes", marina: [2.15, -16.2], yaw: 0.3 },
+      { fase: "processamento", lugar: "oficina", anel: [5.3, -17.6, 1.1], foco: [5.3, 0.8, -17.5], dist: 8, termo: "mascaramento", marina: [4.35, -16.2], yaw: 0.1 },
+      { fase: "saida", lugar: "esteira", anel: [-6.7, -5.1, 1.9], foco: [-6.5, 0.8, -5], dist: 19, termo: "observabilidade" }
     ] },
   // "E se der errado?": simulações de falha. Cada etapa tem um "efeito", que muda algo na maquete.
   { id: "falha-reenvio", grupo: "falha", cor: "#c8463a",
@@ -548,9 +614,9 @@ const RUAS_CARROS3D = ESTRADAS3D.filter((_, i) => i !== 3 && i !== 6).map((pts) 
 const VIELAS3D = [[[14.2, 7], [12.2, 10.9]], [[14.2, 7], [17.6, 9.9]], [[14.2, 7], [16.2, 13.4]]];
 const ESTEIRA3D = { a: [-10.3, -2.8], b: [-3.1, -7.4] };
 const CASAS3D = [
-  { cor: "#d8794f", mastro: [12.1, 11.1], casas: [[11.2, 9.9], [10.4, 12], [12.9, 12.3]] },
-  { cor: "#4b9e7e", mastro: [19.4, 9.9], casas: [[18.4, 8.4], [20.3, 9.3], [18.8, 10.9]] },
-  { cor: "#d4a634", mastro: [16.3, 15.3], casas: [[15.2, 14.4], [17.4, 14.6], [16.4, 16.4]] }
+  { cor: "#d8794f", mastro: [12.1, 11.1], vitrine: [11.55, 11], casas: [[11.2, 9.9], [10.4, 12], [12.9, 12.3]] },
+  { cor: "#4b9e7e", mastro: [19.4, 9.9], vitrine: [18.7, 9.65], casas: [[18.4, 8.4], [20.3, 9.3], [18.8, 10.9]] },
+  { cor: "#d4a634", mastro: [16.3, 15.3], vitrine: [16.3, 14.2], casas: [[15.2, 14.4], [17.4, 14.6], [16.4, 16.4]] }
 ];
 const CANCELA3D = (() => {
   const d = V3.norm([6 - 14.2, 0, 5.5 - 7]), perp = [-d[2], 0, d[0]];
@@ -563,6 +629,8 @@ const TORRE3D = [-7, 4.6];
 const BANCO3D = [-9, -16];
 const CANO3D = { a: [-9.9, -13.9], b: [-13.2, -6.2] };
 const USINA3D = { x0: 10.4, x1: 14.2, z0: -18.8, z1: -15.4, workers: [10.95, 11.75, 12.85, 13.65] };
+// Cores das partições do Spark (os caixotes da mesa e as fichas do shuffle)
+const CORES_PART3 = ["#ef8a3c", "#3d8fd6", "#2fae7d", "#d9a531"];
 const OFICINA3D = { x0: -4, x1: 1.5, z0: -19.5, z1: -15 };
 const GARAGENS3D = [[3.1, -17.6, "#8b5fbf"], [5.3, -17.6, "#d9820f"]];
 const TRILHOS3D = { xs: [18.8, 19.8, 20.8], z0: 4.8, z1: -8.6 };
@@ -842,6 +910,8 @@ function montarCidade3D() {
     janelas3(w[2], { cols: 2, cor: "#3b4a4f", v0: 0.18, v1: 0.82, mx: 0.12, my: 0.05 });
     janelas3(w[1], { cols: 2, cor: "#3b4a4f", v0: 0.3, v1: 0.8 });
     push(telhado3(x - 1.5, 11.2, x + 1.5, 13.8, 1.7, 0.9, escura, { empena: "#f4ecdc" }));
+    // A faixa terracota é a marca do supermercado: as lojas são filiais dele (o recorte vem do centro)
+    push(caixa3(x - 1.32, 1.47, 11.3, x + 1.32, 1.7, 11.4, "#c2643f"));
     for (let k = 0; k < 5; k++) {
       const a = x - 1.2 + k * 0.48, b = a + 0.48;
       est.push(chao3([[a, 1.45, 11.4], [b, 1.45, 11.4], [b, 1.12, 10.85], [a, 1.12, 10.85]], k % 2 ? "#fbf6ea" : cor, { cull: false }));
@@ -858,6 +928,14 @@ function montarCidade3D() {
     }
     const [mx, mz] = bairro.mastro;
     push(caixa3(mx - 0.05, 0, mz - 0.05, mx + 0.05, 2.6, mz + 0.05, "#5b6066"));
+    // A vitrine do bairro: o produto de dados que ele oferece, com etiqueta na cor do bairro
+    const [vx, vz] = bairro.vitrine;
+    push(caixa3(vx - 0.32, 0, vz - 0.28, vx + 0.32, 0.5, vz + 0.28, "#e6dcc8", { topo: "#cfc4ad" }));
+    push(caixa3(vx - 0.14, 0.5, vz - 0.14, vx + 0.14, 0.78, vz + 0.14, bairro.cor));
+    push(caixa3(vx - 0.3, 0.5, vz - 0.26, vx + 0.3, 1.05, vz + 0.26, "#bfe3f2", { alfa: 0.4 }));
+    // A etiqueta (o contrato do produto) na frente e do lado
+    push(caixa3(vx - 0.22, 0.2, vz - 0.31, vx + 0.22, 0.38, vz - 0.28, bairro.cor));
+    push(caixa3(vx - 0.35, 0.2, vz - 0.19, vx - 0.32, 0.38, vz + 0.19, bairro.cor));
   }
 
   // Estradas inteligentes (Data Fabric): placa e postes da cancela
@@ -942,11 +1020,35 @@ function montarCidade3D() {
     push(caixa3(13.2, 2.35, z1, 14.1, 3.15, -13, "#bfe3f2", { alfa: 0.5 }));
     dentro("usina", 0, caixa3(x0 + 0.05, 0, z0 + 0.05, x1 - 0.05, 0.05, z1 - 0.05, "#cfc6b4", { piso: true }));
     dentro("usina", 0, caixa3(11.8, 0.05, -16.6, 12.8, 0.8, -16, "#4a5560", { topo: "#2f3a44" }));
-    dentro("usina", 0, [F3([[11.9, 0.81, -16.15], [12.7, 0.81, -16.15], [12.7, 1.25, -16.35], [11.9, 1.25, -16.35]], "#2f5560", { cull: false, brilho: 0.2 })]);
+  // A tela do chefe (driver) mostra o plano: as etapas ligadas, da esquerda para a direita
+  const telaU = dentro("usina", 0, [F3([[11.9, 0.81, -16.15], [12.7, 0.81, -16.15], [12.7, 1.25, -16.35], [11.9, 1.25, -16.35]], "#2f5560", { cull: false, brilho: 0.2 })]);
+  const PU = (u, v) => [11.9 + 0.8 * u, 0.81 + 0.44 * v + 0.004, -16.15 - 0.2 * v + 0.009];
+  telaU[0].dec = [[0.14, 0.5], [0.4, 0.27], [0.4, 0.73], [0.64, 0.5], [0.86, 0.5]].map(([u, v], i) =>
+    F3([PU(u - 0.05, v - 0.09), PU(u + 0.05, v - 0.09), PU(u + 0.05, v + 0.09), PU(u - 0.05, v + 0.09)], i === 4 ? "#f2c037" : "#7fd3a8", { cull: false, brilho: 0.3 }))
+    .concat([[0.19, 0.35, 0.5, 0.27], [0.19, 0.35, 0.5, 0.73], [0.45, 0.59, 0.27, 0.5], [0.45, 0.59, 0.73, 0.5], [0.69, 0.81, 0.5, 0.5]].map(([u0, u1, v0, v1]) =>
+      F3([PU(u0, v0 - 0.015), PU(u1, v1 - 0.015), PU(u1, v1 + 0.015), PU(u0, v0 + 0.015)], "#cfe8dc", { cull: false, brilho: 0.25 })));
     for (const x of workers) {
       dentro("usina", 0, caixa3(x - 0.32, 0.05, -18.5, x + 0.32, 1, -17.7, "#7d868f", { topo: "#9aa4ae" }));
       dentro("usina", 0, prisma3(x, -18.1, 1, 1.14, 0.22, 0.22, 8, "#c2643f"));
     }
+    // 1. O tubo que desce da passarela e a bandeja onde o pedido (o job) chega
+    dentro("usina", 0, caixa3(13.52, 0.05, -16.02, 14.12, 0.75, -15.5, "#7d868f", { topo: "#9aa4ae" }));
+    dentro("usina", 0, caixa3(13.62, 0.75, -15.92, 14.02, 0.79, -15.62, "#f6efe0"));
+    dentro("usina", 0, prisma3(13.85, -15.68, 0.95, 2.62, 0.11, 0.11, 8, "#bfe3f2", { alfa: 0.6 }));
+    dentro("usina", 0, caixa3(13.74, 2.55, -15.75, 13.96, 2.8, -15.42, "#bfe3f2", { alfa: 0.6 }));
+    // 2. O chefe (driver) atrás da mesa do plano
+    dentro("usina", 0, figura3(12.3, -16.95, 0, 0.6, { roupa: "#c84b3c", calca: "#2f3a44", pele: "#8d5a3b", cabelo: "#2a1d14" }));
+    // 3. A mesa das partições: o trabalho dividido em quatro caixotes, um de cada cor
+    dentro("usina", 0, caixa3(10.55, 0.05, -16.5, 11.38, 0.75, -15.9, "#a57b4f", { topo: "#c99c6a" }));
+    CORES_PART3.forEach((c, i) => {
+      const x = 10.6 + i * 0.195;
+      dentro("usina", 0, caixa3(x, 0.75, -16.36, x + 0.17, 0.88, -16.04, "#dcc08c", { topo: "#c99c6a" }));
+      dentro("usina", 0, caixa3(x + 0.04, 0.88, -16.26, x + 0.13, 0.97, -16.14, c));
+    });
+    // 5. A esteira do shuffle, na frente das máquinas: as fichas passam de uma máquina para outra
+    dentro("usina", 0, caixa3(10.75, 0.05, -17.62, 13.95, 0.42, -17.32, "#5b6066", { topo: "#3a3f45" }));
+    // 6. Duas máquinas extras, desligadas, esperando o volume crescer
+    for (const z of [-17.06, -16.6]) dentro("usina", 0, caixa3(13.64, 0.05, z - 0.19, 14.1, 0.8, z + 0.19, "#9aa1a8", { topo: "#b8bec4" }));
   }
 
   // Oficina do código (CI/CD). Por dentro: a bancada do Git, a mesa de revisão e o portão dos testes.
@@ -969,12 +1071,24 @@ function montarCidade3D() {
     dentro("oficina", 0, figura3(-1.3, -18.1, 0, 0.6, { roupa: "#3d8fd6", calca: "#2f3a44", pele: "#c99a74", cabelo: "#5a3d26" }));
     for (const z of [-18.15, -16.45]) dentro("oficina", 0, caixa3(0.5, 0.05, z - 0.1, 0.7, 1.9, z + 0.1, "#5b6066"));
     dentro("oficina", 0, caixa3(0.45, 1.9, -18.3, 0.75, 2.1, -16.3, "#5b6066"));
+    // O quadro do histórico na parede do fundo: a linha principal e o ramo, com um ponto por commit
+    const quadro = dentro("oficina", 0, caixa3(-2.3, 0.75, -19.45, -0.45, 1.75, -19.4, "#f6efe0"));
+    const zq = -19.39, ret = (x0, y0, x1, y1, c) => F3([[x0, y0, zq], [x1, y0, zq], [x1, y1, zq], [x0, y1, zq]], c, { cull: false });
+    quadro[1].dec = [ret(-2.15, 0.98, -0.6, 1.02, "#5b6066"), ret(-1.7, 1.38, -0.85, 1.42, "#8b5fbf"), ret(-1.72, 1, -1.68, 1.4, "#8b5fbf"), ret(-0.87, 1, -0.83, 1.4, "#8b5fbf"),
+      ...[-2.05, -1.7, -1.25, -0.85, -0.6].map((x) => ret(x - 0.045, 0.955, x + 0.045, 1.045, "#3d8fd6")),
+      ...[-1.45, -1.15].map((x) => ret(x - 0.045, 1.355, x + 0.045, 1.445, "#8b5fbf"))];
+    // A mesa da embalagem, no canto da frente, depois do portão: a versão aprovada vira uma caixa lacrada
+    dentro("oficina", 0, caixa3(0.85, 0.05, -16.2, 1.42, 0.72, -15.6, "#a57b4f", { topo: "#c99c6a" }));
+    dentro("oficina", 0, caixa3(0.98, 0.72, -16.06, 1.3, 0.98, -15.74, "#dcc08c", { topo: "#c99c6a" }));
+    dentro("oficina", 0, caixa3(1.1, 0.72, -16.07, 1.18, 0.99, -15.73, "#8b5fbf"));
   }
   for (const [gx, gz, cor] of GARAGENS3D) {
     chao.push(chao3([[gx - 0.75, 0.03, gz - 0.95], [gx + 0.75, 0.03, gz - 0.95], [gx + 0.75, 0.03, gz + 0.95], [gx - 0.75, 0.03, gz + 0.95]], "#c9c2b1"));
     push(caixa3(gx - 0.75, 0, gz - 0.95, gx + 0.75, 1.7, gz - 0.8, "#e8dcc6"));
     for (const dx of [-0.7, 0.7]) push(caixa3(gx + dx - 0.06, 0, gz + 0.85, gx + dx + 0.06, 1.7, gz + 0.97, "#5b6066"));
     push(caixa3(gx - 0.9, 1.7, gz - 1.05, gx + 0.9, 1.86, gz + 1.05, cor, { alfa: 0.6 }));
+    push(caixa3(gx - 0.5, 0.03, gz - 0.55, gx + 0.5, 0.32, gz + 0.25, "#5b6066", { topo: "#3a3f45" }));
+    for (const dz of [-0.3, 0]) push(caixa3(gx - 0.14, 0.32, gz + dz - 0.12, gx + 0.14, 0.52, gz + dz + 0.12, "#dcc08c", { topo: "#c99c6a" }));
   }
 
   // Estação de trem (mensageria): três trilhos lado a lado (as partições), a plataforma e os túneis.
@@ -1489,7 +1603,23 @@ function engenharia3(lista, juntar) {
       juntar(caixa3(x - 0.12, 0.72, z - 0.09, x + 0.12, 0.75, z + 0.09, "#fbf6ea"));
     }
   } else if (C3.dentro === "usina") {
-    USINA3D.workers.forEach((x, i) => brilho3(lista, [x, 1.25, -18.1], 0.3, "120,220,150", 0.5 + 0.5 * Math.abs(Math.sin(t * 6 + i))));
+    // Na etapa da falha, a última máquina pisca vermelho e depois refaz a parte dela (volta ao verde)
+    const et = rotaAtual3()?.id === "dentro-spark" ? C3.guia?.etapa : -1, quebrada = et === 6 && (t * 0.5) % 3 < 1.4;
+    USINA3D.workers.forEach((x, i) => {
+      if (quebrada && i === 3) brilho3(lista, [x, 1.25, -18.1], 0.38, "224,83,63", Math.sin(t * 9) > 0 ? 1 : 0.35);
+      else brilho3(lista, [x, 1.25, -18.1], 0.3, "120,220,150", 0.5 + 0.5 * Math.abs(Math.sin(t * 6 + i)));
+    });
+    // Shuffle: as fichas de cada cor vão para a máquina que junta aquela cor
+    for (let k = 0; k < 6; k++) {
+      const de = k % 4, para = (k + 1 + (k >> 2)) % 4, f = (t * 0.35 + k / 6) % 1;
+      const x = USINA3D.workers[de] + (USINA3D.workers[para] - USINA3D.workers[de]) * f;
+      juntar(caixa3(x - 0.08, 0.42, -17.55, x + 0.08, 0.57, -17.39, CORES_PART3[para], { brilho: 0.1 }));
+    }
+    // Máquinas extras: ligam com muito volume (ou na etapa da escala)
+    if (C3.volume === "muito" || et === 5) [-17.06, -16.6].forEach((z, i) => {
+      juntar(caixa3(13.7, 0.8, z - 0.08, 13.86, 0.86, z + 0.08, "#3fbf7f", { brilho: 0.3 }));
+      brilho3(lista, [13.8, 0.95, z], 0.22, "120,220,150", 0.5 + 0.5 * Math.abs(Math.sin(t * 5 + i)));
+    });
   } else if (C3.dentro === "mercado") {
     // Conferência: a luz verde (passa) e a vermelha (volta) se revezam; a catraca pisca verde
     const passa = (t * 0.6) % 2 > 0.6;
@@ -1502,6 +1632,8 @@ function engenharia3(lista, juntar) {
     const verde = (t * 0.5) % 3 > 0.7;
     juntar(caixa3(0.52, 2.1, -17.42, 0.68, 2.26, -17.18, verde ? "#3fbf7f" : "#e0533f", { brilho: 0.3 }));
     brilho3(lista, [0.6, 2.2, -17.3], 0.6, verde ? "63,191,127" : "224,83,63", 0.9);
+    // O commit mais novo pisca no quadro do histórico
+    brilho3(lista, [-0.6, 1, -19.36], 0.14, "61,143,214", 0.4 + 0.6 * Math.abs(Math.sin(t * 3)));
   }
 }
 
@@ -1647,8 +1779,24 @@ function moradores3(juntar) {
   }
 }
 
+// O furgão do supermercado leva às lojas (os Data Marts) o recorte de cada uma: sempre sai do centro.
+const ROTA_FURGAO3 = (() => {
+  const pts = [[0, -4.5], [-1, 3], [-2, 9.5], [-10, 9.5]];
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  return { pts, seg, total: seg.reduce((a, b) => a + b, 0) };
+})();
+function furgao3(juntar) {
+  if (C3.noite > 0.5) return;
+  const r = ROTA_FURGAO3, u = (C3.t * 1.25) % (2 * r.total), volta = u > r.total, p = pontoRua3(r, volta ? 2 * r.total - u : u);
+  const dx = volta ? -p.dx : p.dx, dz = volta ? -p.dz : p.dz;
+  const map = rotaY3(p.x - dz * 0.36, p.z + dx * 0.36, Math.atan2(dz, dx));
+  juntar(caixa3(0.28, 0.08, -0.25, 0.64, 0.58, 0.25, "#f2ead8", { map, topo: "#fbf6ea" }));
+  juntar(caixa3(-0.72, 0.08, -0.28, 0.26, 0.8, 0.28, "#c2643f", { map, topo: "#d9825f" }));
+}
+
 function movimento3(lista, juntar) {
   carros3(lista, juntar);
+  furgao3(juntar);
   moradores3(juntar);
   if (C3.noite > 0.05) for (const [x, z] of C3.cena.postes) brilho3(lista, [x, 1.86, z], 0.9, "255,214,130", 0.75 * C3.noite);
 }
@@ -1743,7 +1891,9 @@ function dinamicos3(lista) {
       if (P.etapa === k && parado) brilho3(lista, pontoEm3(rota.caminho, limite), 1.6 + Math.sin(t * 5) * 0.25, "120,220,150", 0.6);
     }
     // Na usina, o trabalho aparece dividido entre as máquinas
-    if (C3.dentro === "usina" && parado) USINA3D.workers.forEach((x, i) => pacote3(lista, "w" + i, [x, 1.65, -18.1], rota.cor, 0.2));
+    const spark = rota.id === "dentro-spark", quebra = spark && P.etapa === 6 && (t * 0.5) % 3 < 1.4;
+    if (C3.dentro === "usina" && parado && (!spark || P.etapa === 3 || P.etapa === 6))
+      USINA3D.workers.forEach((x, i) => { if (!(quebra && i === 3)) pacote3(lista, "w" + i, [x, 1.65, -18.1], spark ? CORES_PART3[i] : rota.cor, 0.2); });
     desenharAlternativa3(lista);
   } else if (C3.percurso === "viva") {
     // De dia, mais cliques (streaming); à noite, mais lotes
@@ -2036,7 +2186,8 @@ function transparencias3() {
     const c = paraCamera3(o.c);
     let alvo = 1;
     o.fundo = false;
-    if (c[2] > PERTO3) {
+    if (Math.hypot(c[0], c[1], c[2]) < o.r * 0.95) alvo = 0;
+    else if (c[2] > PERTO3) {
       const sx = b.cx + (b.f * c[0]) / c[2], sy = b.cy - (b.f * c[1]) / c[2], sr = (b.f * o.r) / c[2];
       if (vd) {
         const t = vd.tela;
@@ -2273,6 +2424,8 @@ function botoesRotas3(lista) {
 function renderCidade3D() {
   const principais = ROTAS3D.filter((r) => !r.grupo && (!r.familia || r.id === r.familia)).map((r) => [r.id, r.nome, r.cor]);
   const mais = ROTAS3D.filter((r) => r.grupo === "mais").map((r) => [r.id, r.nome, r.cor]);
+  // Por dentro: o botão leva o nome do lugar e o conceito (Supermercado · Data Warehouse)
+  const dentroL = ROTAS3D.filter((r) => r.grupo === "dentro").map((r) => [r.id, textos3D.lugares[r.casa].join(" · "), r.cor]);
   const falhas = ROTAS3D.filter((r) => r.grupo === "falha").map((r) => [r.id, r.nome, r.cor]);
   return `<section class="c3d">
     <div class="section-lead c3d-lead"><div class="eyebrow">${icon("cube")} ${t("Cidade em 3D")}</div>
@@ -2314,6 +2467,8 @@ function renderCidade3D() {
         </div>
         <h2>${t("Escolha um percurso")}</h2>
         <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoesRotas3(principais)}</div>
+        <h2 class="c3d-h3">${t("Por dentro dos lugares")}</h2>
+        <div class="c3d-percursos" role="group" aria-label="${t("Por dentro dos lugares")}">${botoesRotas3(dentroL)}</div>
         ${mais.length ? `<h2 class="c3d-h3">${t("Mais caminhos")}</h2><div class="c3d-percursos" role="group" aria-label="${t("Mais caminhos")}">${botoesRotas3(mais)}</div>` : ""}
         <h2 class="c3d-h3">${t("E se der errado?")}</h2>
         <div class="c3d-percursos" role="group" aria-label="${t("E se der errado?")}">${botoesRotas3(falhas)}</div>
@@ -2447,11 +2602,21 @@ function painelDesafio3(caixa, legenda) {
   if (legenda) legenda.innerHTML = `<b>${t("Desafio na maquete")}</b> · ${t("Pergunta {n} de {total}", { n: D.i + 1, total })}`;
 }
 
+// Lojas × bairros, lado a lado: o que é, o que seria na vida real, quem cuida, de onde vêm os dados...
+function comparacao3(atual) {
+  const C = textos3D.comparar;
+  return `<details class="c3d-compara" open><summary>${C.titulo}</summary>
+    <dl>${C.linhas.map(([q, a, b]) => `<div class="c3d-cmp-linha"><dt>${q}</dt>
+      <dd class="${atual === "marts" ? "atual" : ""}"><span>${C.colunas[0]}</span>${a}</dd>
+      <dd class="${atual === "mesh" ? "atual" : ""}"><span>${C.colunas[1]}</span>${b}</dd></div>`).join("")}</dl>
+    <p class="c3d-var-nota">${C.nota}</p></details>`;
+}
+
 function atualizarPainel3D() {
   const caixa = document.getElementById("c3d-etapas");
   if (!caixa) return;
   const rota = rotaAtual3();
-  const marcado = rota?.familia || C3.percurso;
+  const marcado = rota?.grupo === "dentro" ? rota.id : rota?.familia || C3.percurso;
   document.querySelectorAll("[data-c3-percurso]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c3Percurso === marcado)));
   const legenda = document.getElementById("c3d-legenda");
   if (C3.percurso === "desafio" && C3.desafio) { painelDesafio3(caixa, legenda); return; }
@@ -2468,7 +2633,8 @@ function atualizarPainel3D() {
   const variantes = irmas.length > 1 ? `<div class="c3d-variantes"><h3 class="c3d-h3">${t("Por onde os dados passam?")}</h3>
       <div class="c3d-visoes c3d-var" role="group" aria-label="${t("Por onde os dados passam?")}">${irmas.map((r) => `<button type="button" data-c3-variante="${r.id}" aria-pressed="${r.id === rota.id}">${r.variante}</button>`).join("")}</div>
       <p class="c3d-var-nota">${t("A linha pontilhada na maquete mostra o outro caminho. As etapas se correspondem: troque de caminho a qualquer momento para comparar.")}</p></div>` : "";
-  caixa.innerHTML = `${variantes}<p class="c3d-sub">${rota.sub}</p>
+  const cmp = rota.familia === "marts" ? comparacao3(rota.id) : "";
+  caixa.innerHTML = `${variantes}${cmp}<p class="c3d-sub">${rota.sub}</p>
     <ol class="c3d-lista">${rota.etapas.map((et, i) => `<li class="${i === P.etapa ? "atual" : i < P.etapa ? "feita" : ""}">
       <button type="button" data-c3-etapa="${i}" ${i === P.etapa ? 'aria-current="step"' : ""}><span class="fase ${classeFase3(et.fase)}">${nomeFase3(et.fase)}</span><strong>${et.titulo}</strong><small>${et.onde}${et.dentro ? ` <em class="c3d-dentro">${t("Por dentro")}</em>` : ""}</small></button>
       ${i === P.etapa ? `<div class="c3d-texto">
@@ -2621,7 +2787,9 @@ document.addEventListener("click", (event) => {
   const d = botao.dataset;
   if (d.c3Percurso) {
     const r = ROTAS3D.find((o) => o.id === d.c3Percurso);
-    C3.percurso = r?.familia ? C3.variantes[r.familia] || r.id : d.c3Percurso;
+    // No grupo "Por dentro", cada botão vai direto ao seu lugar (e passa a ser o caminho lembrado da família)
+    if (r?.grupo === "dentro" && r.familia) C3.variantes[r.familia] = r.id;
+    C3.percurso = r?.familia && r.grupo !== "dentro" ? C3.variantes[r.familia] || r.id : d.c3Percurso;
     C3.rastros.clear();
     C3.marina = null;
     if (C3.percurso === "desafio") {

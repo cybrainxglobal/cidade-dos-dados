@@ -839,6 +839,15 @@ dialog .text-button { margin-top: .9rem; display: inline-flex; align-items: cent
 .c3d-variantes { margin-bottom: .8rem; border: 1px dashed #b9c3b3; border-radius: .9rem; padding: .55rem .6rem .5rem; background: #fbfcf7; }
 .c3d-visoes.c3d-var { grid-template-columns: 1fr 1fr; margin-bottom: .35rem; }
 .c3d-var-nota { margin: 0; font-size: .78rem; line-height: 1.4; color: var(--subtle); }
+/* Lojas × bairros: as respostas lado a lado; a coluna do caminho escolhido fica destacada */
+.c3d-compara { margin-bottom: .8rem; border: 1px solid #e3d6bd; border-radius: .9rem; padding: .5rem .6rem .55rem; background: #fffaf0; }
+.c3d-compara summary { cursor: pointer; font-weight: 700; font-size: .85rem; }
+.c3d-compara dl { margin: .45rem 0 .4rem; display: grid; gap: .45rem; }
+.c3d-cmp-linha { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .4rem; }
+.c3d-cmp-linha dt { grid-column: 1 / -1; font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--subtle); }
+.c3d-cmp-linha dd { margin: 0; padding: .3rem .4rem; border-radius: .5rem; background: #f4efe3; font-size: .78rem; line-height: 1.35; }
+.c3d-cmp-linha dd span { display: block; font-size: .68rem; font-weight: 700; color: var(--subtle); }
+.c3d-cmp-linha dd.atual { background: #e6f2e9; box-shadow: inset 0 0 0 1px #9cc9aa; }
 .c3d-dentro { display: inline-block; margin-left: .25rem; border-radius: 1rem; background: #163c32; padding: 0 .45rem; font-size: .68rem; font-style: normal; font-weight: 750; color: #fffdf4; vertical-align: 1px; }
 .c3d-controles button b { font-size: .86rem; font-weight: 820; }
 .c3d-fases { display: flex; flex-wrap: wrap; gap: .25rem .6rem; margin-top: .3rem; font-size: .74rem; font-weight: 700; color: var(--subtle); }

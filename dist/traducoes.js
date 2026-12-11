@@ -479,5 +479,7 @@ Object.assign(TEXTOS, {
   "O dia passa sozinho, em 90 segundos: de dia, streaming (muitos carrinhos pequenos); à noite, carga em lote (poucos caminhões grandes).": ["The day goes by on its own, in 90 seconds: by day, streaming (lots of small cars); at night, batch load (a few big trucks).", "El día pasa solo, en 90 segundos: de día, streaming (muchos autitos pequeños); de noche, carga por lotes (pocos camiones grandes)."],
   "Pouco volume: ruas tranquilas e pouca fumaça na usina.": ["Low volume: quiet streets and little smoke at the power plant.", "Poco volumen: calles tranquilas y poco humo en la central."],
   "Volume médio: o movimento de um dia comum.": ["Medium volume: traffic on an ordinary day.", "Volumen medio: el movimiento de un día normal."],
-  "Muito volume: ruas cheias e a usina trabalhando a todo vapor. É nessa hora que se aumenta o cluster Spark.": ["High volume: busy streets and the power plant working at full steam. That's when the Spark cluster is scaled up.", "Mucho volumen: calles llenas y la central trabajando a toda máquina. Es cuando se agranda el clúster Spark."]
+  "Muito volume: ruas cheias e a usina trabalhando a todo vapor. É nessa hora que se aumenta o cluster Spark.": ["High volume: busy streets and the power plant working at full steam. That's when the Spark cluster is scaled up.", "Mucho volumen: calles llenas y la central trabajando a toda máquina. Es cuando se agranda el clúster Spark."],
+  // Cidade 3D: grupo de visitas por dentro (supermercado, prédio, usina e oficina)
+  "Por dentro dos lugares": ["Inside the places", "Por dentro de los lugares"]
 });
