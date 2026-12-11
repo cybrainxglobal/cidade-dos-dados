@@ -461,5 +461,23 @@ Object.assign(TEXTOS, {
   "Que tal fazer os percursos primeiro e tentar de novo depois?": ["How about taking the routes first and trying again later?", "¿Qué tal hacer los recorridos primero y volver a intentarlo después?"],
   "Bom começo! Faça os percursos e tente de novo.": ["Good start! Take the routes and try again.", "¡Buen comienzo! Haz los recorridos e inténtalo de nuevo."],
   "Muito bom! Reveja os lugares que errou.": ["Very good! Review the places you missed.", "¡Muy bien! Repasa los lugares en los que fallaste."],
-  "Excelente! Você já conhece a cidade de cor.": ["Excellent! You know the city by heart.", "¡Excelente! Ya conoces la ciudad de memoria."]
+  "Excelente! Você já conhece a cidade de cor.": ["Excellent! You know the city by heart.", "¡Excelente! Ya conoces la ciudad de memoria."],
+  // Cidade 3D, fase 4: hora do dia, volume de dados e minimapa
+  "Hora e movimento": ["Time and traffic", "Hora y movimiento"],
+  "Hora do dia": ["Time of day", "Hora del día"],
+  "Dia": ["Day", "Día"],
+  "Noite": ["Night", "Noche"],
+  "Dia e noite": ["Day and night", "Día y noche"],
+  "Volume de dados": ["Data volume", "Volumen de datos"],
+  "Pouco": ["Low", "Poco"],
+  "Médio": ["Medium", "Medio"],
+  "Muito": ["High", "Mucho"],
+  "Mostrar o minimapa": ["Show the minimap", "Mostrar el minimapa"],
+  "Você está aqui": ["You are here", "Estás aquí"],
+  "De dia, a barraca vende e cada clique chega pela antena na mesma hora (streaming): muitos carrinhos pequenos, um atrás do outro.": ["By day, the stall is selling and each click arrives through the antenna right away (streaming): lots of small cars, one after another.", "De día, el puesto vende y cada clic llega por la antena al momento (streaming): muchos autitos pequeños, uno detrás de otro."],
+  "À noite, a barraca fecha, mas a esteira e a torre trabalham de luzes acesas: é a hora da carga em lote (batch), com poucos caminhões grandes levando as vendas do dia inteiro de uma vez.": ["At night, the stall closes, but the conveyor belt and the tower keep working with the lights on: it's time for the batch load, with a few big trucks carrying the whole day's sales at once.", "De noche, el puesto cierra, pero la cinta y la torre trabajan con las luces encendidas: es la hora de la carga por lotes (batch), con pocos camiones grandes llevando las ventas de todo el día de una vez."],
+  "O dia passa sozinho, em 90 segundos: de dia, streaming (muitos carrinhos pequenos); à noite, carga em lote (poucos caminhões grandes).": ["The day goes by on its own, in 90 seconds: by day, streaming (lots of small cars); at night, batch load (a few big trucks).", "El día pasa solo, en 90 segundos: de día, streaming (muchos autitos pequeños); de noche, carga por lotes (pocos camiones grandes)."],
+  "Pouco volume: ruas tranquilas e pouca fumaça na usina.": ["Low volume: quiet streets and little smoke at the power plant.", "Poco volumen: calles tranquilas y poco humo en la central."],
+  "Volume médio: o movimento de um dia comum.": ["Medium volume: traffic on an ordinary day.", "Volumen medio: el movimiento de un día normal."],
+  "Muito volume: ruas cheias e a usina trabalhando a todo vapor. É nessa hora que se aumenta o cluster Spark.": ["High volume: busy streets and the power plant working at full steam. That's when the Spark cluster is scaled up.", "Mucho volumen: calles llenas y la central trabajando a toda máquina. Es cuando se agranda el clúster Spark."]
 });

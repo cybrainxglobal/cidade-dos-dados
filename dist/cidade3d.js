@@ -5,6 +5,8 @@
 // vistos por dentro: as paredes da frente somem, como numa casa de bonecas. O percurso "Por dentro"
 // visita, estação por estação, o supermercado (Data Warehouse) e o prédio (Lakehouse).
 // Também há simulações de falha ("E se der errado?") e um jogo de perguntas ("Desafio na maquete").
+// A cidade tem dia e noite (de dia, streaming; à noite, carga em lote), carros conforme o volume de dados,
+// gente nas ruas e um minimapa que mostra para onde a câmera está olhando.
 
 // ---------- Vetores e cores ----------
 const V3 = {
@@ -44,7 +46,9 @@ function F3(pts, cor, op = {}) {
   const n = newell3(p);
   const c = sombra3(typeof cor === "string" ? rgb3(cor) : cor, n, op.brilho || 0);
   // piso: chão de um interior; teto: some quando o lugar é visto por dentro; alfa: vidro.
-  return { p, n, c, cs: `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`, cull: op.cull !== false, dec: null, piso: !!op.piso, teto: !!op.teto, alfa: op.alfa || 0 };
+  // luz: janela ou lâmpada que acende à noite; acesa: tela ou luz que brilha igual de dia e de noite.
+  return { p, n, c, cs: `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`, cull: op.cull !== false, dec: null, piso: !!op.piso, teto: !!op.teto, alfa: op.alfa || 0,
+    luz: !!op.luz, acesa: !!op.acesa || (op.brilho || 0) >= 0.2 };
 }
 
 // Face no chão sempre virada para cima.
@@ -129,7 +133,9 @@ function janelas3(face, op = {}) {
     for (let l = 0; l < linhas; l++) {
       const u0 = c * cw + cw * mx, u1 = (c + 1) * cw - cw * mx;
       const a = v0 + l * lh + lh * my, b = v0 + (l + 1) * lh - lh * my;
-      ds.push(F3([P(u0, a), P(u1, a), P(u1, b), P(u0, b)], cor, { cull: false }));
+      // À noite, umas 7 em cada 10 janelas ficam acesas (sempre as mesmas)
+      const acende = op.luz !== false && (c * 5 + l * 3 + Math.round(Math.abs(bl[0] * 7 + bl[2] * 3))) % 10 < 7;
+      ds.push(F3([P(u0, a), P(u1, a), P(u1, b), P(u0, b)], cor, { cull: false, luz: acende, acesa: !!op.acesa }));
     }
   }
   face.dec = (face.dec || []).concat(ds);
@@ -463,7 +469,10 @@ const C3 = {
   // Relógio da esteira (para quando ela trava) e o jogo "Desafio na maquete"
   tEst: 0, desafio: null,
   // Etapa em que a câmera já se virou para o ângulo da estação (e até quando ela pode se virar)
-  chaveYaw: "", yawAte: 0
+  chaveYaw: "", yawAte: 0,
+  // Hora do dia (dia, noite ou os dois em ciclo), volume de dados (quantos carros nas ruas) e o minimapa.
+  // "noite" vai de 0 (dia) a 1 (noite) e muda aos poucos.
+  hora: "dia", volume: "medio", mapa: true, noite: 0
 };
 const VEL3 = 3.6;
 const PAUSA3 = 3.6;
@@ -476,6 +485,14 @@ const COR_FASE3 = { entrada: "47,127,208", processamento: "224,122,46", saida: "
 // Câmeras: inclinação e distância relativa.
 const CAMERAS3D = { passeio: { pitch: 0.62, zoom: 1 }, cima: { pitch: 1.28, zoom: 1.12 }, rua: { pitch: 0.2, zoom: 0.62 } };
 const VELOCIDADES3D = [1, 2, 0.5];
+// De dia, streaming: muitos carrinhos pequenos. À noite, carga em lote: poucos caminhões grandes.
+const HORAS3D = ["dia", "noite", "ciclo"];
+const VOLUMES3D = { pouco: 3, medio: 7, muito: 13 };
+const CICLO3 = 90;
+const LUZ_JANELA3 = [255, 212, 120];
+const NEVOA_NOITE3 = [30, 40, 66];
+// Postes de luz na beira das ruas (acendem à noite)
+const POSTES3D = [[-15, 6.9], [-8.3, 2.35], [-2.45, -1.8], [4.23, -4.27], [11.6, -5.5], [14.1, -3.44], [13.7, 3.3], [3.16, 6.03], [-6, 8.4], [-12.65, 8.06], [2.52, -2.6], [5.56, 2.46]];
 
 function lerPrefs3() {
   try {
@@ -484,13 +501,17 @@ function lerPrefs3() {
     if (typeof p.fluxos === "boolean") C3.fluxos = p.fluxos;
     if (VELOCIDADES3D.includes(p.vel)) C3.vel = p.vel;
     if (CAMERAS3D[p.camModo]) C3.camModo = p.camModo;
+    if (HORAS3D.includes(p.hora)) C3.hora = p.hora;
+    if (VOLUMES3D[p.volume]) C3.volume = p.volume;
+    if (typeof p.mapa === "boolean") C3.mapa = p.mapa;
   } catch { /* sem preferências salvas */ }
 }
 
 lerPrefs3();
+C3.noite = C3.hora === "noite" ? 1 : 0;
 
 function salvarPrefs3() {
-  try { localStorage.setItem(PREFS3, JSON.stringify({ visao: C3.visao, fluxos: C3.fluxos, vel: C3.vel, camModo: C3.camModo })); } catch { /* navegador sem armazenamento */ }
+  try { localStorage.setItem(PREFS3, JSON.stringify({ visao: C3.visao, fluxos: C3.fluxos, vel: C3.vel, camModo: C3.camModo, hora: C3.hora, volume: C3.volume, mapa: C3.mapa })); } catch { /* navegador sem armazenamento */ }
 }
 
 // ---------- Montagem da cidade (uma vez só) ----------
@@ -519,6 +540,11 @@ const ESTRADAS3D = [
   [[-2, 9.5], [-10, 9.5], [-15, 8.8], [-18.6, 7.4]],
   [[0, -4.5], [3.2, 0.5], [6, 5.5]]
 ];
+// Ruas por onde os carros passam (sem a rua curta do supermercado e sem a da cancela), com o comprimento de cada trecho
+const RUAS_CARROS3D = ESTRADAS3D.filter((_, i) => i !== 3 && i !== 6).map((pts) => {
+  const seg = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]));
+  return { pts, seg, total: seg.reduce((a, b) => a + b, 0) };
+});
 const VIELAS3D = [[[14.2, 7], [12.2, 10.9]], [[14.2, 7], [17.6, 9.9]], [[14.2, 7], [16.2, 13.4]]];
 const ESTEIRA3D = { a: [-10.3, -2.8], b: [-3.1, -7.4] };
 const CASAS3D = [
@@ -707,7 +733,7 @@ function montarCidade3D() {
     M(caixa3(-2.05, 0.7, -9.7, -1.85, 0.9, -9.5, "#f4e2b8", { topo: "#e5c97f" }));
     M(caixa3(-1.35, 0.7, -9.7, -1.15, 0.9, -9.5, "#e0b548", { topo: "#f2cf6b" }));
     const receita = M(caixa3(-2.1, 0.95, -9.95, -1.1, 1.75, -9.9, "#2f3a44"));
-    janelas3(receita[1], { cols: 1, linhas: 4, cor: "#9fe0c0", mx: 0.12, my: 0.32 });
+    janelas3(receita[1], { cols: 1, linhas: 4, cor: "#9fe0c0", mx: 0.12, my: 0.32, luz: false, acesa: true });
     // 4. Arquivo do histórico: gavetas com as etiquetas antigas (com data) e o calendário
     const arquivo = M(caixa3(-0.45, 0.04, -9.9, 0.45, 1.2, -9.45, "#7d868f", { topo: "#9aa4ae" }));
     janelas3(arquivo[1], { cols: 2, linhas: 3, cor: "#5b616b", mx: 0.08, my: 0.14, luz: false });
@@ -745,7 +771,7 @@ function montarCidade3D() {
     // 8. O caixa: o balcão onde chegam as perguntas dos painéis, com a tela das respostas
     M(caixa3(2.2, 0.04, -7.15, 2.85, 0.75, -6.35, "#efe3c8", { topo: "#c2643f" }));
     const telaCaixa = M(caixa3(2.45, 0.75, -7, 2.52, 1.25, -6.5, "#273238"));
-    janelas3(telaCaixa[4], { cols: 3, cor: "#4fc08d", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.75 });
+    janelas3(telaCaixa[4], { cols: 3, cor: "#4fc08d", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.75, luz: false, acesa: true });
   }
 
   // Prédio do Lakehouse: bronze, prata e ouro, com o elevador de vidro. Por dentro, um andar sobre o outro.
@@ -807,7 +833,7 @@ function montarCidade3D() {
     // Ouro: a janela do SQL, de onde o painel lê direto do lago
     dentro("predio", 2, caixa3(14.5, 4.76, -9.55, 15.5, 5.4, -9.15, "#7d868f", { topo: "#9aa4ae" }));
     const telaSql = dentro("predio", 2, caixa3(14.62, 5.4, -9.3, 15.38, 5.95, -9.24, "#273238"));
-    janelas3(telaSql[1], { cols: 4, cor: "#e6b84a", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.8 });
+    janelas3(telaSql[1], { cols: 4, cor: "#e6b84a", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.8, luz: false, acesa: true });
   }
 
   // Lojas especializadas (Data Marts)
@@ -1005,6 +1031,10 @@ function montarCidade3D() {
     pedras++;
   }
 
+  // Postes de luz, longe das árvores e das construções
+  const postes = POSTES3D.filter(([x, z]) => livres.every(([lx, lz, r]) => Math.hypot(x - lx, z - lz) > r * 0.75));
+  for (const [x, z] of postes) push([...prisma3(x, z, 0, 1.75, 0.06, 0.05, 5, "#4a4f55"), ...caixa3(x - 0.13, 1.75, z - 0.13, x + 0.13, 1.92, z + 0.13, "#f3e6b0", { luz: true, topo: "#5b6066" })]);
+
   // Nuvens (modelos que se movem a cada quadro)
   const nuvem = (bolas) => bolas.flatMap(([x, y, z, r]) => esfera3(x, y, z, r, "#f7f8f9", { seg: 7, aneis: 4, brilho: 0.08 }));
   const nuvemChuva = nuvem([[0, 0, 0, 1.8], [1.6, -0.3, 0.4, 1.3], [-1.7, -0.3, -0.3, 1.4], [0.4, 0.9, -0.4, 1.3], [-0.8, -0.5, 1.1, 1.1], [0.9, -0.4, -1.2, 1.1]]);
@@ -1016,7 +1046,7 @@ function montarCidade3D() {
     g.caixa = [Math.min(...c[0]), Math.min(...c[1]), Math.min(...c[2]), Math.max(...c[0]), Math.max(...c[1]), Math.max(...c[2])];
     g.obj = { ...centroRaio3(fs), arvore: false, a: 1, fundo: false };
   }
-  return { chao, est, grupos, objs, nuvemChuva, nuvemAlta };
+  return { chao, est, grupos, objs, postes, nuvemChuva, nuvemAlta };
 }
 
 // Centro e raio de um conjunto de faces
@@ -1087,7 +1117,18 @@ function prepararFace3(f, forcar = false, porDentro = false) {
 }
 
 function corNevoa3(f, z) {
-  const k = Math.max(0, Math.min(0.78, (z - 42) / 90));
+  const k = Math.max(0, Math.min(0.78, (z - 42) / 90)), n = C3.noiteAgora ?? C3.noite;
+  if (n >= 0.01) {
+    // À noite tudo escurece e fica azulado; as janelas acesas puxam para o amarelo e as telas continuam iguais.
+    // A cor fica guardada na face enquanto a noite e a distância não mudam.
+    const nq = Math.round(n * 24), kq = Math.round(k * 24), chave = nq * 32 + kq;
+    if (f._ch === chave) return f._cs;
+    const nn = nq / 24, kk = kq / 24, c = f.c;
+    const b = f.acesa ? c : f.luz ? c.map((v, i) => v + (LUZ_JANELA3[i] - v) * nn * 0.9) : [c[0] * (1 - 0.7 * nn), c[1] * (1 - 0.64 * nn), c[2] * (1 - 0.45 * nn)];
+    const nev = NEVOA3.map((v, i) => v + (NEVOA_NOITE3[i] - v) * nn);
+    f._ch = chave;
+    return (f._cs = `rgb(${(b[0] + (nev[0] - b[0]) * kk) | 0},${(b[1] + (nev[1] - b[1]) * kk) | 0},${(b[2] + (nev[2] - b[2]) * kk) | 0})`);
+  }
   if (k <= 0) return f.cs;
   const c = f.c;
   return `rgb(${(c[0] + (NEVOA3[0] - c[0]) * k) | 0},${(c[1] + (NEVOA3[1] - c[1]) * k) | 0},${(c[2] + (NEVOA3[2] - c[2]) * k) | 0})`;
@@ -1335,6 +1376,7 @@ function desenharBalao3(ctx) {
   C3.obst?.push({ x, y, w, h, p: 3 }, { x: q[0] - 18, y: q[1] - 6, w: 36, h: 70, p: 2 });
   const L = C3.legRet;
   if (L && sobrepoe3({ x, y, w, h }, L)) y = L.y < C3.H / 2 ? L.y + L.h + 6 : L.y - h - 6;
+  if (C3.mapaRet && sobrepoe3({ x, y, w, h }, C3.mapaRet)) y = C3.mapaRet.y - h - 6;
   // Balão abaixo da cabeça (quando teve de descer): a ponta sai de cima
   const abaixo = y > q[1] - 4;
   ctx.fillStyle = "rgba(255,253,246,.97)";
@@ -1357,8 +1399,8 @@ function desenharBalao3(ctx) {
 }
 
 // Posição de cada pacote na "Cidade viva" (dois por percurso, espalhados).
-function posViva3(r, i, k) {
-  return (C3.t * VEL3 + (k * r.caminho.total) / 2 + i * 7) % r.caminho.total;
+function posViva3(r, i, k, n = 2) {
+  return (C3.t * VEL3 + (k * r.caminho.total) / n + i * 7) % r.caminho.total;
 }
 
 // A cancela abre quando o pacote autorizado para nela e fecha depois que ele passa.
@@ -1413,10 +1455,11 @@ function engenharia3(lista, juntar) {
     const lx = -L / 2 + 0.25 + ((t * 0.2 + i / 5) % 1) * (L - 0.5);
     juntar(caixa3(lx - 0.13, 0.64, -0.1, lx + 0.13, 0.86, 0.1, "#2a9db0", { map: mapa, brilho: 0.2 }));
   }
-  // Fumaça das chaminés da usina
+  // Fumaça das chaminés da usina (mais volume de dados, mais trabalho)
+  const nf = { pouco: 2, medio: 3, muito: 5 }[C3.volume];
   USINA3D.workers.forEach((x, i) => {
-    for (let k = 0; k < 3; k++) {
-      const f = (t * 0.35 + i * 0.27 + k / 3) % 1;
+    for (let k = 0; k < nf; k++) {
+      const f = (t * 0.35 + i * 0.27 + k / nf) % 1;
       const q = projetar3([x + f * 0.6, 5.5 + f * 2.2, USINA3D.z0 - 0.45 - f * 0.3]);
       if (!q) continue;
       const r = Math.max(2, (C3.cb.f * (0.22 + f * 0.5)) / q[2]);
@@ -1483,7 +1526,12 @@ function interior3(lista, g, piso) {
     if (!nv || (piso !== undefined && nv.y0 > piso + 0.01)) continue;
     camadas.push(prep(nv.solido, false), prep(nv.casca, true), prep(nv.dentro.filter((f) => f.piso), false, false), prep(nv.dentro.filter((f) => !f.piso), false));
   }
-  lista.push({ interior: true, z: paraCamera3(g.centro)[2] + g.raio, s: (ctx) => { for (const c of camadas) for (const it of c) pintar3(ctx, it); } });
+  // À noite, lá dentro as luzes estão acesas: escurece bem menos que lá fora
+  lista.push({ interior: true, z: paraCamera3(g.centro)[2] + g.raio, s: (ctx) => {
+    C3.noiteAgora = C3.noite * 0.3;
+    for (const c of camadas) for (const it of c) pintar3(ctx, it);
+    C3.noiteAgora = undefined;
+  } });
 }
 
 // "E se der errado?": o que muda na maquete em cada etapa das simulações de falha.
@@ -1537,6 +1585,72 @@ function efeitos3(lista, juntar) {
     juntar(figura3(x, z, a, s, CORES_INTRUSO3, passo));
     if (ef === "fechada") brilho3(lista, [8.8, 1, 6], 1.4, "63,191,127", 0.55);
   }
+}
+
+// ---------- Hora do dia e movimento da cidade ----------
+// No ciclo, a noite chega e vai embora sozinha (um dia inteiro dura CICLO3 segundos do relógio da cidade).
+function noiteCiclo3() {
+  const u = (C3.t / CICLO3) % 1, bruto = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+  const k = Math.min(1, Math.max(0, (bruto - 0.3) / 0.4));
+  return k * k * (3 - 2 * k);
+}
+
+function pontoRua3(r, d) {
+  let i = 0;
+  while (i < r.seg.length - 1 && d > r.seg[i]) { d -= r.seg[i]; i++; }
+  const a = r.pts[i], b = r.pts[i + 1], k = Math.min(1, d / r.seg[i]);
+  return { x: a[0] + (b[0] - a[0]) * k, z: a[1] + (b[1] - a[1]) * k, dx: (b[0] - a[0]) / r.seg[i], dz: (b[1] - a[1]) / r.seg[i] };
+}
+
+const CORES_CARROS3D = ["#3d8fd6", "#e0b548", "#d2553c", "#2fae7d", "#8b5fbf", "#f4ecdc", "#46a07e"];
+const CORES_LU3 = { roupa: "#d2553c", calca: "#5b4636", pele: "#8d5a3b", cabelo: "#d9d4cc" };
+const CORES_MORADORES3 = [
+  { roupa: "#3d8fd6", calca: "#2f3a44", pele: "#c9a27e", cabelo: "#3b2418" },
+  { roupa: "#2fae7d", calca: "#4a4f57", pele: "#a8714f", cabelo: "#1d1f22" },
+  { roupa: "#8b5fbf", calca: "#2e5e4e", pele: "#e0b48f", cabelo: "#b8861c" },
+  { roupa: "#e0b548", calca: "#3d4148", pele: "#8d5a3b", cabelo: "#2b2e33" }
+];
+
+// Carros: a quantidade acompanha o volume de dados. De dia, carrinhos pequenos (eventos chegando um a um);
+// à noite, poucos caminhões grandes, de faróis acesos (a carga em lote).
+function carros3(lista, juntar) {
+  const N = VOLUMES3D[C3.volume], noite = C3.noite > 0.5, n = noite ? Math.max(1, Math.round(N / 3)) : N, t = C3.t;
+  for (let i = 0; i < n; i++) {
+    const r = RUAS_CARROS3D[(i * 3) % RUAS_CARROS3D.length], vel = noite ? 1.1 : 1.6 + (i % 3) * 0.35;
+    const u = (t * vel + i * 5.3) % (2 * r.total), volta = u > r.total, p = pontoRua3(r, volta ? 2 * r.total - u : u);
+    const dx = volta ? -p.dx : p.dx, dz = volta ? -p.dz : p.dz;
+    // Cada sentido anda de um lado da rua
+    const map = rotaY3(p.x - dz * 0.36, p.z + dx * 0.36, Math.atan2(dz, dx));
+    if (noite) {
+      juntar(caixa3(0.3, 0.08, -0.24, 0.66, 0.62, 0.24, "#c84b3c", { map, topo: "#e0715e" }));
+      juntar(caixa3(-0.66, 0.08, -0.26, 0.26, 0.74, 0.26, "#f1e6cc", { map }));
+      brilho3(lista, map([0.74, 0.3, 0]), 0.5, "255,236,170", 0.8 * C3.noite);
+    } else {
+      juntar(caixa3(-0.42, 0.08, -0.22, 0.42, 0.34, 0.22, CORES_CARROS3D[i % CORES_CARROS3D.length], { map }));
+      juntar(caixa3(-0.2, 0.34, -0.19, 0.2, 0.56, 0.19, "#dfe8ee", { map }));
+    }
+  }
+}
+
+// Gente na cidade: de dia, a Dona Lu na barraca com dois clientes e gente passeando nas lojas;
+// à noite, a barraca fecha e sobra uma pessoa voltando para casa.
+function moradores3(juntar) {
+  const t = C3.t, dia = C3.noite < 0.5, s = 0.78;
+  if (dia) {
+    juntar(figura3(-22.55, 7.3, -Math.PI / 4, s, CORES_LU3));
+    juntar(figura3(-21.2, 8.75, Math.PI, s, CORES_MORADORES3[0]));
+    juntar(figura3(-20.45, 8.95, 2.85, s, CORES_MORADORES3[1]));
+  }
+  for (let i = 0; i < (dia ? 4 : 1); i++) {
+    const L = 10.4, u = (t * (0.55 + i * 0.12) + i * 4.1) % (2 * L), volta = u > L;
+    juntar(figura3(-11.2 + (volta ? 2 * L - u : u), 10.35 + (i % 2) * 0.3, volta ? Math.PI / 2 : -Math.PI / 2, s, CORES_MORADORES3[(i + 2) % 4], t * 9 + i));
+  }
+}
+
+function movimento3(lista, juntar) {
+  carros3(lista, juntar);
+  moradores3(juntar);
+  if (C3.noite > 0.05) for (const [x, z] of C3.cena.postes) brilho3(lista, [x, 1.86, z], 0.9, "255,214,130", 0.75 * C3.noite);
 }
 
 function dinamicos3(lista) {
@@ -1632,8 +1746,14 @@ function dinamicos3(lista) {
     if (C3.dentro === "usina" && parado) USINA3D.workers.forEach((x, i) => pacote3(lista, "w" + i, [x, 1.65, -18.1], rota.cor, 0.2));
     desenharAlternativa3(lista);
   } else if (C3.percurso === "viva") {
-    rotasNormais3().forEach((r, i) => { for (let k = 0; k < 2; k++) pacote3(lista, r.id + k, pontoEm3(r.caminho, posViva3(r, i, k)), r.cor); });
+    // De dia, mais cliques (streaming); à noite, mais lotes
+    const noite = C3.noite > 0.5;
+    rotasNormais3().forEach((r, i) => {
+      const n = r.id === "clique" ? (noite ? 1 : 3) : r.familia === "lote" ? (noite ? 3 : 1) : 2;
+      for (let k = 0; k < n; k++) pacote3(lista, r.id + k, pontoEm3(r.caminho, posViva3(r, i, k, n)), r.cor);
+    });
   }
+  movimento3(lista, juntar);
   efeitos3(lista, juntar);
 
   // A Marina acompanha o percurso escolhido
@@ -1718,7 +1838,8 @@ function desenharRotulos3(ctx) {
   C3.obst = [];
   // Onde cada nome foi desenhado (a fala da Marina tenta não cobrir nenhum)
   C3.nomesTela = [];
-  const L = C3.legRet = retLegenda3();
+  const L = C3.legRet = retLegenda3(), RM = C3.mapaRet = retMapa3();
+  if (RM) C3.obst.push({ x: RM.x, y: RM.y, w: RM.w, h: RM.h, p: 6 });
   const e = etapaAtual3();
   if (e?.foco && C3.percurso !== "desafio") { const q = projetar3(e.foco); if (q) C3.obst.push({ x: q[0] - 45, y: q[1] - 45, w: 90, h: 90, p: 4 }); }
   const grupo = e?.lugar;
@@ -1757,6 +1878,7 @@ function desenharRotulos3(ctx) {
     C3.obst.push({ x, y, w, h, p: l.destaque ? 2 : 1 });
     // Se o balão das etapas cobre o nome, o nome desce (ou sobe) para fora dele, ainda ligado ao seu ponto
     if (L && sobrepoe3({ x, y, w, h }, L)) y = L.y < C3.H / 2 ? L.y + L.h + 4 : L.y - h - 4;
+    if (RM && sobrepoe3({ x, y, w, h }, RM)) y = RM.y - h - 4;
     ctx.strokeStyle = "rgba(22,60,50,.55)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
@@ -1804,6 +1926,11 @@ function irParaEtapa3(i) {
 function logica3(dtReal) {
   // A velocidade escolhida acelera ou desacelera a cidade; a câmera continua no ritmo normal.
   const dt = dtReal * C3.vel;
+  // Hora do dia: a noite chega e vai embora aos poucos
+  const alvoNoite = C3.hora === "noite" ? 1 : C3.hora === "ciclo" ? noiteCiclo3() : 0, nAntes = C3.noite;
+  C3.noite = REDUZIR3 ? alvoNoite : C3.noite + (alvoNoite - C3.noite) * Math.min(1, dtReal * 1.6);
+  if (Math.abs(C3.noite - alvoNoite) < 0.003) C3.noite = alvoNoite;
+  if (C3.noite !== nAntes) C3.sujo = true;
   if (C3.tocando) {
     C3.t += dt;
     // A esteira só anda quando não está travada; no reprocessamento, corre mais rápido.
@@ -1950,12 +2077,127 @@ function juntarFace3(lista, f, o) {
   lista.push(it);
 }
 
+// Céu da noite, com estrelas presas ao céu (giram junto com a câmera)
+function ceuNoite3(ctx) {
+  const n = C3.noite, b = C3.cb;
+  ctx.globalAlpha = n;
+  ctx.fillStyle = C3.ceuNoite;
+  ctx.fillRect(0, 0, C3.W, C3.H);
+  if (!C3.estrelas) {
+    const rnd = semente3(7);
+    C3.estrelas = Array.from({ length: 110 }, () => {
+      const a = rnd() * Math.PI * 2, e = 0.06 + rnd() * 1.2;
+      return { d: [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)], r: 0.6 + rnd() * 1.1 };
+    });
+  }
+  ctx.fillStyle = "#fff8e6";
+  for (const st of C3.estrelas) {
+    const d = st.d, z = d[0] * b.F[0] + d[1] * b.F[1] + d[2] * b.F[2];
+    if (z <= 0.05) continue;
+    const x = b.cx + (b.f * (d[0] * b.R[0] + d[1] * b.R[1] + d[2] * b.R[2])) / z;
+    const y = b.cy - (b.f * (d[0] * b.U[0] + d[1] * b.U[1] + d[2] * b.U[2])) / z;
+    if (x < 0 || x > C3.W || y < 0 || y > C3.H) continue;
+    ctx.globalAlpha = n * (0.45 + 0.55 * Math.sin(C3.t * 1.3 + st.r * 9) ** 2);
+    ctx.fillRect(x - st.r / 2, y - st.r / 2, st.r, st.r);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ---------- Minimapa ("Você está aqui") ----------
+const MAPA_R3 = 30;
+function retMapa3() {
+  if (!C3.mapa || !C3.W) return null;
+  const s = Math.round(Math.max(84, Math.min(140, C3.W * 0.19))), m = C3.W < 600 ? 8 : 12, h = s + 16;
+  const r = { x: m, y: C3.H - h - m, w: s, h, s };
+  const ctrl = document.querySelector("#c3d-palco .c3d-controles");
+  if (ctrl) {
+    const cr = { x: ctrl.offsetLeft, y: ctrl.offsetTop, w: ctrl.offsetWidth, h: ctrl.offsetHeight };
+    if (sobrepoe3(r, cr) > 0) r.y = cr.y - h - 8;
+  }
+  return r;
+}
+
+// O fundo do mapa (mar, ilha, lago, ruas e lugares) é desenhado uma vez só
+function baseMapa3(s) {
+  const c = document.createElement("canvas");
+  c.width = c.height = Math.round(s * C3.dpr);
+  const g = c.getContext("2d");
+  g.scale(C3.dpr, C3.dpr);
+  const P = (x, z) => [s / 2 + (x / MAPA_R3) * (s / 2), s / 2 + (z / MAPA_R3) * (s / 2)];
+  pilula3(g, 0, 0, s, s, 12);
+  g.fillStyle = "#9fd0dc";
+  g.fill();
+  g.save();
+  g.clip();
+  g.fillStyle = "#e8d8a6";
+  g.beginPath(); g.arc(s / 2, s / 2, (28.6 / MAPA_R3) * (s / 2), 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#9ccb74";
+  g.beginPath(); g.arc(s / 2, s / 2, (26.8 / MAPA_R3) * (s / 2), 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#5aa9cf";
+  g.beginPath();
+  for (let i = 0; i < 24; i++) { const th = (i / 24) * Math.PI * 2, r = raioLago3(th), [x, y] = P(-15 + Math.cos(th) * r, -2 + Math.sin(th) * r); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+  g.closePath(); g.fill();
+  g.strokeStyle = "#737983"; g.lineWidth = Math.max(1.5, s / 70); g.lineCap = "round"; g.lineJoin = "round";
+  for (const pts of [...ESTRADAS3D, ...VIELAS3D]) { g.beginPath(); pts.forEach(([x, z], i) => { const [a, b] = P(x, z); if (i) g.lineTo(a, b); else g.moveTo(a, b); }); g.stroke(); }
+  g.fillStyle = "#163c32";
+  for (const l of LUGARES3D) { if (l.id === "nuvem") continue; const [a, b] = P(l.p[0], l.p[2]); g.beginPath(); g.arc(a, b, Math.max(2, s / 55), 0, Math.PI * 2); g.fill(); }
+  g.restore();
+  return c;
+}
+
+function desenharMapa3(ctx) {
+  const R = retMapa3();
+  if (!R) return;
+  const s = R.s, b = C3.cb, P = (x, z) => [s / 2 + (x / MAPA_R3) * (s / 2), s / 2 + (z / MAPA_R3) * (s / 2)];
+  if (!C3.mapaBase || C3.mapaBase.s !== s || C3.mapaBase.dpr !== C3.dpr) C3.mapaBase = { c: baseMapa3(s), s, dpr: C3.dpr };
+  ctx.save();
+  ctx.translate(R.x, R.y);
+  ctx.shadowColor = "rgba(22,60,50,.25)"; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+  ctx.drawImage(C3.mapaBase.c, 0, 0, s, s);
+  ctx.shadowColor = "transparent";
+  ctx.save();
+  pilula3(ctx, 0, 0, s, s, 12);
+  ctx.clip();
+  if (C3.noite > 0.01) { ctx.fillStyle = `rgba(13,26,54,${0.45 * C3.noite})`; ctx.fillRect(0, 0, s, s); }
+  // O que a câmera vê: os cantos da tela levados até o chão (até o horizonte, no máximo 70 m)
+  const cantos = [[0, 0], [C3.W, 0], [C3.W, C3.H], [0, C3.H]].map(([sx, sy]) => {
+    const ux = (sx - b.cx) / b.f, uy = (b.cy - sy) / b.f;
+    const d = [0, 1, 2].map((i) => b.F[i] + b.R[i] * ux + b.U[i] * uy), hz = Math.hypot(d[0], d[2]) || 1;
+    let k = d[1] < -0.01 ? -b.E[1] / d[1] : Infinity;
+    if (k * hz > 70) k = 70 / hz;
+    return P(b.E[0] + d[0] * k, b.E[2] + d[2] * k);
+  });
+  ctx.fillStyle = "rgba(174,67,42,.2)"; ctx.strokeStyle = "rgba(174,67,42,.9)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); cantos.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const [ex, ey] = P(b.E[0], b.E[2]);
+  ctx.fillStyle = "#ae432a"; ctx.beginPath(); ctx.arc(ex, ey, 3.2, 0, Math.PI * 2); ctx.fill();
+  // O pacote da etapa, pulsando
+  const rota = rotaAtual3();
+  if (rota && C3.guia) {
+    const q = pontoEm3(rota.caminho, C3.guia.d), [px, py] = P(q[0], q[2]);
+    ctx.fillStyle = rota.cor; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py, 3 + Math.abs(Math.sin(C3.t * 3)) * 2.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = "rgba(22,60,50,.35)"; ctx.lineWidth = 1;
+  pilula3(ctx, 0.5, 0.5, s - 1, s - 1, 12); ctx.stroke();
+  // Legenda: o ponto vermelho é a câmera (você)
+  ctx.font = '700 10.5px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const txt = t("Você está aqui"), w = Math.min(s, ctx.measureText(txt).width + 22);
+  ctx.fillStyle = "rgba(255,253,246,.94)"; pilula3(ctx, 0, s + 3, w, 13, 6.5); ctx.fill();
+  ctx.fillStyle = "#ae432a"; ctx.beginPath(); ctx.arc(8, s + 9.5, 3, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#163c32"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(txt, 15, s + 10, s - 18);
+  ctx.restore();
+}
+
 function desenhar3() {
   const { ctx, W, H } = C3;
   ctx.setTransform(C3.dpr, 0, 0, C3.dpr, 0, 0);
   ctx.fillStyle = C3.ceu;
   ctx.fillRect(0, 0, W, H);
   prepararCamera3();
+  if (C3.noite > 0.01) ceuNoite3(ctx);
   for (const f of C3.cena.chao) { const it = prepararFace3(f); if (it) pintar3(ctx, it); }
   desenharAgua3(ctx);
   if (!C3.dentro) desenharAnel3(ctx);
@@ -1974,6 +2216,7 @@ function desenhar3() {
   for (const it of lista) { if (it.s) it.s(ctx); else pintar3(ctx, it); }
   desenharRotulos3(ctx);
   desenharBalao3(ctx);
+  desenharMapa3(ctx);
   posicionarLegenda3();
 }
 
@@ -1991,6 +2234,27 @@ function quadro3(agora) {
 // ---------- Página ----------
 function nomeVisao3(v) {
   return { cidade: t("Cidade"), ms: "Microsoft", gcp: "Google Cloud", aws: "AWS" }[v];
+}
+
+function nomeHora3(h) {
+  return { dia: t("Dia"), noite: t("Noite"), ciclo: t("Dia e noite") }[h];
+}
+function nomeVolume3(v) {
+  return { pouco: t("Pouco"), medio: t("Médio"), muito: t("Muito") }[v];
+}
+// O que a hora do dia e o volume de dados querem dizer nos dados
+function notaAmbiente3() {
+  const hora = {
+    dia: t("De dia, a barraca vende e cada clique chega pela antena na mesma hora (streaming): muitos carrinhos pequenos, um atrás do outro."),
+    noite: t("À noite, a barraca fecha, mas a esteira e a torre trabalham de luzes acesas: é a hora da carga em lote (batch), com poucos caminhões grandes levando as vendas do dia inteiro de uma vez."),
+    ciclo: t("O dia passa sozinho, em 90 segundos: de dia, streaming (muitos carrinhos pequenos); à noite, carga em lote (poucos caminhões grandes).")
+  }[C3.hora];
+  const volume = {
+    pouco: t("Pouco volume: ruas tranquilas e pouca fumaça na usina."),
+    medio: t("Volume médio: o movimento de um dia comum."),
+    muito: t("Muito volume: ruas cheias e a usina trabalhando a todo vapor. É nessa hora que se aumenta o cluster Spark.")
+  }[C3.volume];
+  return `${hora} ${volume}`;
 }
 
 function botaoVel3() {
@@ -2035,7 +2299,18 @@ function renderCidade3D() {
         <div class="c3d-ver">
           <h2 class="c3d-h3">${t("Ver a cidade como")}</h2>
           <div class="c3d-visoes" role="group" aria-label="${t("Nomes na maquete")}">${VISOES3D.map((v) => `<button type="button" data-c3-visao="${v}" aria-pressed="${C3.visao === v}">${nomeVisao3(v)}</button>`).join("")}</div>
-          <button type="button" class="c3d-chip" data-c3="fluxos" aria-pressed="${C3.fluxos}">${icon("route")} ${t("Mostrar os fluxos dos dados")}</button>
+          <div class="c3d-chips">
+            <button type="button" class="c3d-chip" data-c3="fluxos" aria-pressed="${C3.fluxos}">${icon("route")} ${t("Mostrar os fluxos dos dados")}</button>
+            <button type="button" class="c3d-chip" data-c3="mapa" aria-pressed="${C3.mapa}">${icon("bussola")} ${t("Mostrar o minimapa")}</button>
+          </div>
+        </div>
+        <div class="c3d-ver c3d-amb">
+          <h2 class="c3d-h3">${t("Hora e movimento")}</h2>
+          <div class="c3d-amb-linha"><span id="c3d-hora-rot">${t("Hora do dia")}</span>
+            <div class="c3d-visoes c3d-tres" role="group" aria-labelledby="c3d-hora-rot">${HORAS3D.map((h) => `<button type="button" data-c3-hora="${h}" aria-pressed="${C3.hora === h}">${nomeHora3(h)}</button>`).join("")}</div></div>
+          <div class="c3d-amb-linha"><span id="c3d-volume-rot">${t("Volume de dados")}</span>
+            <div class="c3d-visoes c3d-tres" role="group" aria-labelledby="c3d-volume-rot">${Object.keys(VOLUMES3D).map((v) => `<button type="button" data-c3-volume="${v}" aria-pressed="${C3.volume === v}">${nomeVolume3(v)}</button>`).join("")}</div></div>
+          <p class="c3d-amb-nota" id="c3d-amb-nota" aria-live="polite">${notaAmbiente3()}</p>
         </div>
         <h2>${t("Escolha um percurso")}</h2>
         <div class="c3d-percursos" role="group" aria-label="${t("Percursos")}">${botoesRotas3(principais)}</div>
@@ -2225,6 +2500,11 @@ function ajustarTamanho3() {
   g.addColorStop(0.55, "#dcedee");
   g.addColorStop(1, "#f1ead4");
   C3.ceu = g;
+  const gn = C3.ctx.createLinearGradient(0, 0, 0, C3.H);
+  gn.addColorStop(0, "#0d1a36");
+  gn.addColorStop(0.55, "#22335a");
+  gn.addColorStop(1, "#3a4466");
+  C3.ceuNoite = gn;
   C3.sujo = true;
 }
 
@@ -2367,6 +2647,15 @@ document.addEventListener("click", (event) => {
     C3.marina = null;
     irParaEtapa3(etapa);
     document.querySelector(`[data-c3-variante="${r.id}"]`)?.focus();
+  } else if (d.c3Hora || d.c3Volume) {
+    if (d.c3Hora) C3.hora = d.c3Hora;
+    else C3.volume = d.c3Volume;
+    document.querySelectorAll("[data-c3-hora]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c3Hora === C3.hora)));
+    document.querySelectorAll("[data-c3-volume]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c3Volume === C3.volume)));
+    const nota = document.getElementById("c3d-amb-nota");
+    if (nota) nota.textContent = notaAmbiente3();
+    salvarPrefs3();
+    C3.sujo = true;
   } else if (d.c3Etapa) {
     irParaEtapa3(Number(d.c3Etapa));
   } else if (d.c3Resposta) {
@@ -2387,6 +2676,11 @@ document.addEventListener("click", (event) => {
     } else if (acao === "girar") {
       C3.girar = !C3.girar;
       botao.setAttribute("aria-pressed", String(C3.girar));
+    } else if (acao === "mapa") {
+      C3.mapa = !C3.mapa;
+      botao.setAttribute("aria-pressed", String(C3.mapa));
+      salvarPrefs3();
+      C3.sujo = true;
     } else if (acao === "fluxos") {
       C3.fluxos = !C3.fluxos;
       botao.setAttribute("aria-pressed", String(C3.fluxos));
