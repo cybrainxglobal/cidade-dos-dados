@@ -2,7 +2,8 @@
 // Pacotes de dados percorrem a cidade em vários percursos: o lote do caixa (por dois caminhos:
 // lago + supermercado ou Lakehouse), os cliques em tempo real, o Data Mesh, o Data Fabric,
 // o espelhamento do banco e a publicação de uma mudança (CI/CD). Alguns lugares podem ser
-// vistos por dentro: as paredes da frente somem, como numa casa de bonecas.
+// vistos por dentro: as paredes da frente somem, como numa casa de bonecas. O percurso "Por dentro"
+// visita, estação por estação, o supermercado (Data Warehouse) e o prédio (Lakehouse).
 // Também há simulações de falha ("E se der errado?") e um jogo de perguntas ("Desafio na maquete").
 
 // ---------- Vetores e cores ----------
@@ -17,6 +18,8 @@ const rgb3 = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), p
 const LUZ3 = V3.norm([-0.45, 0.85, 0.5]);
 const NEVOA3 = [236, 239, 226];
 const PERTO3 = 0.6;
+// Quem pediu menos movimento no sistema vê as mudanças de uma vez, sem animação
+const REDUZIR3 = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function newell3(pts) {
   let x = 0, y = 0, z = 0;
@@ -174,11 +177,11 @@ const DETALHES3D = [
   { dentro: "predio", andar: 2.35, p: [16.2, 3.9, -12.1], termo: "notebook" },
   { dentro: "predio", andar: 4.7, p: [14.4, 6.6, -12.8], termo: "agregado" },
   // Por dentro do supermercado: o esquema estrela
-  { dentro: "mercado", p: [0, 1.45, -8], termo: "fato-dimensao" },
-  { dentro: "mercado", p: [-2.1, 1.75, -9.1], termo: "fato-dimensao" },
-  { dentro: "mercado", p: [2.1, 1.75, -9.1], termo: "fato-dimensao" },
-  { dentro: "mercado", p: [-2.1, 1.75, -6.9], termo: "fato-dimensao" },
-  { dentro: "mercado", p: [2.1, 1.75, -6.9], termo: "fato-dimensao" },
+  { dentro: "mercado", p: [0, 0.75, -7.9], termo: "fato-dimensao" },
+  { dentro: "mercado", p: [-0.85, 0.95, -8.45], termo: "fato-dimensao" },
+  { dentro: "mercado", p: [0.85, 0.95, -8.45], termo: "fato-dimensao" },
+  { dentro: "mercado", p: [-0.85, 0.95, -7.35], termo: "fato-dimensao" },
+  { dentro: "mercado", p: [0.85, 0.95, -7.35], termo: "fato-dimensao" },
   // Usina, torre, banco e oficina
   { dentro: "usina", p: [12.3, 1.75, -16.2], termo: "spark" },
   { dentro: "usina", p: [12.3, 2.1, -18.1], termo: "spark" },
@@ -192,7 +195,20 @@ const DETALHES3D = [
   { grupo: "oficina", p: [5.3, 2.3, -17.6], termo: "ambientes" },
   { grupo: "estacao", p: [19.8, 1.3, -4.2], termo: "particao" },
   { grupo: "banco", p: [-11.55, 1.55, -10.05], termo: "mirroring" },
-  { grupo: "estradas", p: [9.6, 2.45, 4.6], termo: "auditoria" }
+  { grupo: "estradas", p: [9.6, 2.45, 4.6], termo: "auditoria" },
+  // Estações por dentro do supermercado e do prédio (só aparecem com a câmera perto, junto da estação)
+  { dentro: "mercado", estacao: true, p: [-2.75, 0.8, -6.45], termo: "elt" },
+  { dentro: "mercado", estacao: true, p: [-2.6, 1.8, -8.3], termo: "qualidade-dados" },
+  { dentro: "mercado", estacao: true, p: [-1.6, 1.85, -9.9], termo: "sql" },
+  { dentro: "mercado", estacao: true, p: [0, 1.95, -9.9], termo: "scd" },
+  { dentro: "mercado", estacao: true, p: [1.9, 1.75, -9.85], termo: "colunar" },
+  { dentro: "mercado", estacao: true, p: [2.6, 1, -8.65], termo: "rls" },
+  { dentro: "mercado", estacao: true, p: [2.5, 1.35, -6.75], termo: "modelo-semantico" },
+  { dentro: "predio", estacao: true, andar: 2.35, p: [14.9, 3.45, -9.9], termo: "delta-iceberg" },
+  { dentro: "predio", estacao: true, andar: 4.7, p: [13.75, 6.05, -12], termo: "particao" },
+  { dentro: "predio", estacao: true, andar: 4.7, p: [16.6, 5.75, -11.55], termo: "unity-catalog" },
+  { dentro: "predio", estacao: true, andar: 4.7, p: [15, 6.05, -9.27], termo: "direct-lake" },
+  { dentro: "predio", estacao: true, andar: 4.7, p: [15, 5.45, -11], termo: "fato-dimensao" }
 ];
 
 function trajeto3(x, y, z) {
@@ -265,6 +281,49 @@ const ROTAS3D = [
       { fase: "processamento", lugar: "predio", anel: [15, -11, 1.3], foco: [15, 5.4, -11], dist: 16, termo: "lakehouse", dentro: "predio", piso: 4.7 },
       { fase: "saida", lugar: "lojas", anel: [-2, 12.5, 2], foco: [-3, 1, 11.2], dist: 19, termo: "data-mart" },
       { fase: "saida", lugar: "feira", anel: [-19.3, 9.4, 1.6], foco: [-19, 1.6, 8.6], dist: 17, termo: "direct-lake" }
+    ] },
+  // Por dentro: os processos dentro do supermercado (Data Warehouse) e do prédio (Lakehouse), com a câmera
+  // bem perto de cada estação. As etapas dos dois caminhos se correspondem, para comparar.
+  // "marina": onde a Marina espera em cada estação (um ponto livre, para não atravessar as prateleiras).
+  // "yaw": de que lado a câmera olha a estação (com a parede do fundo atrás dela).
+  // "interno": fica fora da Cidade viva (lá os pacotes andam pela cidade, não dentro dos prédios).
+  { id: "dentro-dw", familia: "dentro-dw", interno: true, cor: "#c2643f",
+    caminho: trajeto3(-2.5, 1.25, -6.8)
+      .ate(-2.6, 1.3, -7.6).ate(-2.6, 1.2, -8.3).parada()
+      .ate(-2.4, 1.3, -9).ate(-1.6, 1.2, -9.5).parada()
+      .ate(-0.8, 1.45, -9.3).ate(0, 1.55, -9.4).parada()
+      .ate(0, 1.35, -8.6).ate(0, 1.15, -7.9).parada()
+      .ate(0.9, 1.45, -8.9).ate(1.9, 1.65, -9.4).parada()
+      .ate(2.2, 1.4, -8.8).ate(2.6, 1.2, -8.3).parada()
+      .ate(2.6, 1.25, -7.4).ate(2.5, 1.3, -6.75).parada().fim(),
+    etapas: [
+      { fase: "entrada", lugar: "mercado", anel: [-2.5, -6.8, 0.8], foco: [-2.3, 0.6, -6.9], dist: 6.5, termo: "elt", dentro: "mercado", marina: [-1.75, -7.65], yaw: 0.5 },
+      { fase: "entrada", lugar: "mercado", anel: [-2.6, -8.3, 0.8], foco: [-2.4, 0.6, -8.3], dist: 6.5, termo: "qualidade-dados", dentro: "mercado", marina: [-1.6, -8.1], yaw: 0.55 },
+      { fase: "processamento", lugar: "mercado", anel: [-1.6, -9.5, 0.8], foco: [-1.6, 0.7, -9.4], dist: 6.5, termo: "sql", dentro: "mercado", marina: [-1.5, -8.85], yaw: 0.15 },
+      { fase: "processamento", lugar: "mercado", anel: [0, -9.5, 0.8], foco: [0, 0.8, -9.4], dist: 6.5, termo: "scd", dentro: "mercado", marina: [0.35, -8.9], yaw: 0 },
+      { fase: "processamento", lugar: "mercado", anel: [0, -7.9, 1.3], foco: [0, 0.5, -7.9], dist: 7.5, termo: "esquema-estrela", dentro: "mercado", marina: [-1.6, -7.9], yaw: -0.2 },
+      { fase: "processamento", lugar: "mercado", anel: [1.9, -9.5, 0.9], foco: [1.9, 0.8, -9.5], dist: 6.8, termo: "colunar", dentro: "mercado", marina: [1.75, -8.85], yaw: -0.15 },
+      { fase: "saida", lugar: "mercado", anel: [2.6, -8.3, 0.8], foco: [2.4, 0.6, -8.3], dist: 6.5, termo: "rls", dentro: "mercado", marina: [1.95, -7.55], yaw: -0.55 },
+      { fase: "saida", lugar: "mercado", anel: [2.5, -6.8, 0.8], foco: [2.3, 0.7, -6.8], dist: 6.5, termo: "modelo-semantico", dentro: "mercado", marina: [1.55, -6.55], yaw: -0.35 }
+    ] },
+  { id: "dentro-lh", familia: "dentro-dw", interno: true, cor: "#c2643f",
+    caminho: trajeto3(14.4, 1, -10.6)
+      .ate(15.4, 1.2, -11.2).ate(16.3, 1.35, -11.7).parada()
+      .ate(16.8, 1.2, -11).ate(17.3, 1.2, -11).ate(17.3, 3.55, -11).ate(16.4, 3.45, -11.4).parada()
+      .ate(15.5, 3.6, -10.5).ate(14.9, 3.75, -10).parada()
+      .ate(16.2, 3.6, -10.6).ate(17.3, 3.55, -11).ate(17.3, 5.9, -11).ate(16.2, 5.85, -11).ate(15, 5.8, -11).parada()
+      .ate(14.4, 5.9, -11.5).ate(13.75, 5.95, -11.9).parada()
+      .ate(15.2, 5.9, -11.6).ate(16.6, 5.6, -11).parada()
+      .ate(15.8, 5.7, -10.3).ate(15, 5.75, -9.5).parada().fim(),
+    etapas: [
+      { fase: "entrada", lugar: "predio", anel: [13.9, -11, 1], foco: [14, 0.6, -11], dist: 6.5, termo: "camadas", dentro: "predio", piso: 0, marina: [15.3, -10.2], yaw: 0.5 },
+      { fase: "entrada", lugar: "predio", anel: [16.3, -12.2, 0.8], foco: [16.1, 0.7, -11.9], dist: 6, termo: "acid", dentro: "predio", piso: 0, marina: [15.4, -11.4], yaw: -0.45 },
+      { fase: "processamento", lugar: "predio", anel: [16.2, -12.1, 0.8], foco: [16.1, 3, -11.9], dist: 6, termo: "notebook", dentro: "predio", piso: 2.35, marina: [15.3, -11.1], yaw: -0.45 },
+      { fase: "processamento", lugar: "predio", anel: [14.9, -9.9, 0.8], foco: [14.9, 3, -9.9], dist: 6, termo: "delta-iceberg", dentro: "predio", piso: 2.35, marina: [15.9, -10.1], yaw: -0.1 },
+      { fase: "processamento", lugar: "predio", anel: [15, -11, 1.3], foco: [15, 5.1, -11], dist: 7, termo: "fato-dimensao", dentro: "predio", piso: 4.7, marina: [15, -10.05], yaw: -0.2 },
+      { fase: "processamento", lugar: "predio", anel: [13.75, -11.9, 0.8], foco: [13.9, 5.3, -11.9], dist: 6, termo: "particao", dentro: "predio", piso: 4.7, marina: [14.05, -10.9], yaw: 0.45 },
+      { fase: "saida", lugar: "predio", anel: [16.6, -11, 0.8], foco: [16.4, 5.2, -11], dist: 6, termo: "unity-catalog", dentro: "predio", piso: 4.7, marina: [15.95, -10.5], yaw: -0.6 },
+      { fase: "saida", lugar: "predio", anel: [15, -9.4, 0.8], foco: [15, 5.3, -9.7], dist: 6.5, termo: "direct-lake", dentro: "predio", piso: 4.7, marina: [14.05, -9.4], yaw: 0 }
     ] },
   { id: "clique", cor: "#3d8fd6",
     caminho: trajeto3(24, 8.4, -2).arco(19.8, 1, 0, 3).parada()
@@ -384,8 +443,8 @@ ROTAS3D.forEach((r) => {
 });
 const rotaAtual3 = () => ROTAS3D.find((r) => r.id === C3.percurso);
 const irmas3 = (r) => (r && r.familia ? ROTAS3D.filter((o) => o.familia === r.familia) : []);
-// As simulações de falha ficam fora da "Cidade viva": lá tudo funciona.
-const rotasNormais3 = () => ROTAS3D.filter((r) => r.grupo !== "falha");
+// As simulações de falha e as visitas por dentro ficam fora da "Cidade viva": lá tudo funciona, ao ar livre.
+const rotasNormais3 = () => ROTAS3D.filter((r) => r.grupo !== "falha" && !r.interno);
 const efeito3 = () => etapaAtual3()?.efeito || null;
 
 // ---------- Estado ----------
@@ -402,7 +461,9 @@ const C3 = {
   // Lugar visto por dentro agora e o caminho escolhido em cada família de percursos
   dentro: null, variantes: {},
   // Relógio da esteira (para quando ela trava) e o jogo "Desafio na maquete"
-  tEst: 0, desafio: null
+  tEst: 0, desafio: null,
+  // Etapa em que a câmera já se virou para o ângulo da estação (e até quando ela pode se virar)
+  chaveYaw: "", yawAte: 0
 };
 const VEL3 = 3.6;
 const PAUSA3 = 3.6;
@@ -562,14 +623,30 @@ function montarCidade3D() {
   chao.push(chao3(Array.from({ length: LN }, (_, i) => { const th = (i / LN) * Math.PI * 2; const r = raioLago3(th) * 1.2; return [-15 + Math.cos(th) * r, 0.025, -2 + Math.sin(th) * r]; }), "#e6d4a0"));
 
   // ---------- Objetos ----------
-  const push = (fs) => { est.push(...fs); return fs; };
+  // Cada chamada de push é um objeto (uma caixa, uma árvore...). O centro e o raio servem para deixar
+  // transparente o que fica na frente do que a etapa mostra.
+  const objs = [];
+  const push = (fs, arvore = false) => {
+    const o = { ...centroRaio3(fs), arvore, a: 1, fundo: false }, id = objs.length;
+    objs.push(o);
+    for (const f of fs) f.obj = id;
+    est.push(...fs);
+    return fs;
+  };
   // Lugares que podem ser vistos por dentro, andar por andar: o que é sólido por fora (solido),
   // as paredes e o teto (casca, que some na visão por dentro) e o que há lá dentro (dentro).
   const grupos = {};
-  const grupo3 = (id, centro, raio) => (grupos[id] = { centro, raio, niveis: [] });
+  const grupo3 = (id, centro, raio) => (grupos[id] = { centro, raio, niveis: [], objs: [] });
   const nivel3 = (id, k, y0 = 0) => (grupos[id].niveis[k] ||= { y0, solido: [], casca: [], dentro: [] });
   const casca = (id, k, fs) => { nivel3(id, k).casca.push(...fs); return fs; };
-  const dentro = (id, k, fs) => { nivel3(id, k).dentro.push(...fs); return fs; };
+  // Cada chamada de dentro é um móvel; os móveis na frente da estação da etapa ficam transparentes.
+  const dentro = (id, k, fs) => {
+    const g = grupos[id], i = g.objs.length;
+    g.objs.push({ ...centroRaio3(fs), a: 1 });
+    for (const f of fs) if (!f.piso) f.iobj = i;
+    nivel3(id, k).dentro.push(...fs);
+    return fs;
+  };
 
   // Barraca da Dona Lu e o painel
   push(caixa3(-22.1, 0, 6.1, -20.1, 0.85, 7.9, "#a57b4f", { topo: "#c99c6a" }));
@@ -600,7 +677,8 @@ function montarCidade3D() {
     C3.esteira = { mapa, L };
   }
 
-  // Supermercado (Data Warehouse). Por dentro, o esquema estrela: o fato no centro e as dimensões em volta.
+  // Supermercado (Data Warehouse). Por dentro, as estações do warehouse em volta do esquema estrela
+  // (o fato no centro e as dimensões em volta): doca, conferência, bancada, arquivo, prateleiras, catraca e caixa.
   {
     grupo3("mercado", [0, 1.3, -8], 3.4);
     const m = casca("mercado", 0, caixa3(-3, 0, -10, 3, 2.6, -6, "#efe3c8", { topo: "#d6cbb1" }));
@@ -612,21 +690,62 @@ function montarCidade3D() {
     casca("mercado", 0, [chao3([[-2.3, 1.95, -5.95], [2.3, 1.95, -5.95], [2.3, 1.62, -5.25], [-2.3, 1.62, -5.25]], "#e7a07e", { teto: true })]);
     casca("mercado", 0, caixa3(-1.2, 2.95, -9.4, -0.2, 3.35, -8.4, "#c9c2b1", { teto: true }));
     dentro("mercado", 0, caixa3(-2.95, 0, -9.95, 2.95, 0.04, -6.05, "#eadfca", { piso: true }));
-    // Dimensões: cliente, produto, data e pagamento, ligadas ao fato por faixas no chão
-    const dims = [[-2.1, -9.1, "#3d8fd6"], [2.1, -9.1, "#d9a531"], [-2.1, -6.9, "#2fae7d"], [2.1, -6.9, "#8b5fbf"]];
+    const M = (fs) => dentro("mercado", 0, fs);
+    // 1. Doca de recebimento (staging): as caixas chegam fechadas, num palete
+    M([chao3([[-2.92, 0.045, -7.4], [-1.95, 0.045, -7.4], [-1.95, 0.045, -6.1], [-2.92, 0.045, -6.1]], "#e0cf9a", { piso: true })]);
+    M(caixa3(-2.85, 0.04, -7.2, -2.15, 0.14, -6.4, "#a57b4f", { topo: "#bf9466" }));
+    for (const [x, z, y] of [[-2.67, -7, 0.14], [-2.33, -7, 0.14], [-2.67, -6.6, 0.14], [-2.33, -6.6, 0.14], [-2.5, -6.8, 0.44]]) M(caixa3(x - 0.15, y, z - 0.15, x + 0.15, y + 0.3, z + 0.15, "#dcc08c", { topo: "#c99c6a" }));
+    // 2. Conferência: o arco confere cada caixa (verde passa; vermelho vai para o cesto de devolução)
+    M(caixa3(-2.85, 0.04, -8.55, -2.35, 0.6, -8.05, "#9aa4ae", { topo: "#3a3f47" }));
+    for (const z of [-8.7, -7.9]) M(caixa3(-2.65, 0.04, z - 0.05, -2.55, 1.6, z + 0.05, "#c2643f"));
+    M(caixa3(-2.67, 1.6, -8.75, -2.53, 1.7, -7.85, "#c2643f"));
+    M(caixa3(-2.64, 1.7, -8.6, -2.56, 1.78, -8.48, "#3fbf7f"));
+    M(caixa3(-2.64, 1.7, -8.12, -2.56, 1.78, -8, "#e0533f"));
+    M(caixa3(-2.25, 0.04, -9, -1.95, 0.32, -8.7, "#8f3b2e", { topo: "#4d211a" }));
+    // 3. Bancada da transformação, com a receita (o SQL) pregada na parede
+    M(caixa3(-2.2, 0.04, -9.85, -1, 0.7, -9.35, "#a57b4f", { topo: "#c99c6a" }));
+    M(caixa3(-2.05, 0.7, -9.7, -1.85, 0.9, -9.5, "#f4e2b8", { topo: "#e5c97f" }));
+    M(caixa3(-1.35, 0.7, -9.7, -1.15, 0.9, -9.5, "#e0b548", { topo: "#f2cf6b" }));
+    const receita = M(caixa3(-2.1, 0.95, -9.95, -1.1, 1.75, -9.9, "#2f3a44"));
+    janelas3(receita[1], { cols: 1, linhas: 4, cor: "#9fe0c0", mx: 0.12, my: 0.32 });
+    // 4. Arquivo do histórico: gavetas com as etiquetas antigas (com data) e o calendário
+    const arquivo = M(caixa3(-0.45, 0.04, -9.9, 0.45, 1.2, -9.45, "#7d868f", { topo: "#9aa4ae" }));
+    janelas3(arquivo[1], { cols: 2, linhas: 3, cor: "#5b616b", mx: 0.08, my: 0.14, luz: false });
+    M(caixa3(0.03, 0.46, -9.45, 0.4, 0.7, -9.12, "#9aa4ae", { topo: "#c3c9d1" }));
+    for (const [z, cor] of [[-9.38, "#f6efe0"], [-9.28, "#ffe39a"], [-9.18, "#f6efe0"]]) M(caixa3(0.1, 0.7, z - 0.02, 0.33, 0.86, z + 0.02, cor));
+    const calendario = M(caixa3(-0.35, 1.35, -9.95, 0.35, 1.85, -9.9, "#fffaf0"));
+    janelas3(calendario[1], { cols: 4, linhas: 3, cor: "#d2553c", mx: 0.22, my: 0.25, luz: false });
+    // 5. A estrela: o fato (pedidos) no centro e as dimensões em volta, ligadas por faixas no chão
+    const dims = [[-0.85, -8.45, "#3d8fd6"], [0.85, -8.45, "#d9a531"], [-0.85, -7.35, "#2fae7d"], [0.85, -7.35, "#8b5fbf"]];
     for (const [x, z] of dims) {
-      const L = Math.hypot(x, z + 8), px = (-(z + 8) / L) * 0.07, pz = (x / L) * 0.07;
-      dentro("mercado", 0, [chao3([[px, 0.05, -8 + pz], [x + px, 0.05, z + pz], [x - px, 0.05, z - pz], [-px, 0.05, -8 - pz]], "#c2643f", { piso: true })]);
+      const L = Math.hypot(x, z + 7.9), px = (-(z + 7.9) / L) * 0.05, pz = (x / L) * 0.05;
+      M([chao3([[px, 0.05, -7.9 + pz], [x + px, 0.05, z + pz], [x - px, 0.05, z - pz], [-px, 0.05, -7.9 - pz]], "#c2643f", { piso: true })]);
     }
-    dentro("mercado", 0, caixa3(-0.8, 0.04, -8.45, 0.8, 0.75, -7.55, "#c2643f", { topo: "#e0715e" }));
-    for (let i = 0; i < 9; i++) {
-      const x = -0.5 + (i % 3) * 0.5, z = -8.25 + Math.floor(i / 3) * 0.25;
-      dentro("mercado", 0, caixa3(x - 0.17, 0.75, z - 0.08, x + 0.17, 0.83, z + 0.08, "#f6efe0"));
+    M(caixa3(-0.4, 0.04, -8.15, 0.4, 0.5, -7.65, "#c2643f", { topo: "#e0715e" }));
+    for (let i = 0; i < 6; i++) {
+      const x = -0.26 + (i % 3) * 0.26, z = -8.02 + Math.floor(i / 3) * 0.24;
+      M(caixa3(x - 0.09, 0.5, z - 0.06, x + 0.09, 0.56, z + 0.06, "#f6efe0"));
     }
     for (const [x, z, cor] of dims) {
-      dentro("mercado", 0, caixa3(x - 0.55, 0.04, z - 0.3, x + 0.55, 1.05, z + 0.3, cor));
-      for (const dx of [-0.28, 0.08]) dentro("mercado", 0, caixa3(x + dx - 0.12, 1.05, z - 0.14, x + dx + 0.12, 1.3, z + 0.14, "#f6efe0"));
+      M(caixa3(x - 0.22, 0.04, z - 0.15, x + 0.22, 0.62, z + 0.15, cor));
+      M(caixa3(x - 0.1, 0.62, z - 0.08, x + 0.1, 0.78, z + 0.08, "#f6efe0"));
     }
+    // 6. Prateleiras por coluna (armazenamento colunar): cada prateleira guarda uma coluna só;
+    //    as placas em cima dividem por mês (as partições)
+    M(caixa3(0.9, 0.04, -9.93, 2.85, 1.4, -9.87, "#9aa4ae"));
+    for (const [cor, y] of [["#3d8fd6", 0.3], ["#e0b548", 0.7], ["#2fae7d", 1.1]]) {
+      M(caixa3(0.9, y, -9.87, 2.85, y + 0.04, -9.55, "#7d868f"));
+      for (let k = 0; k < 5; k++) { const x = 1 + k * 0.37; M(caixa3(x, y + 0.04, -9.83, x + 0.28, y + 0.3, -9.6, cor)); }
+    }
+    for (const x of [0.97, 1.62, 2.27]) M(caixa3(x, 1.48, -9.8, x + 0.52, 1.66, -9.76, "#fffaf0", { topo: "#c2643f" }));
+    // 7. Catraca do crachá (permissões)
+    for (const z of [-8.65, -7.95]) M(caixa3(2.45, 0.04, z - 0.1, 2.8, 0.85, z + 0.1, "#3d4148", { topo: "#5b6066" }));
+    M(caixa3(2.58, 0.66, -8.55, 2.66, 0.72, -8.05, "#d2553c"));
+    M(caixa3(2.5, 0.85, -8.72, 2.62, 0.93, -8.6, "#2f3a44", { topo: "#3fbf7f" }));
+    // 8. O caixa: o balcão onde chegam as perguntas dos painéis, com a tela das respostas
+    M(caixa3(2.2, 0.04, -7.15, 2.85, 0.75, -6.35, "#efe3c8", { topo: "#c2643f" }));
+    const telaCaixa = M(caixa3(2.45, 0.75, -7, 2.52, 1.25, -6.5, "#273238"));
+    janelas3(telaCaixa[4], { cols: 3, cor: "#4fc08d", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.75 });
   }
 
   // Prédio do Lakehouse: bronze, prata e ouro, com o elevador de vidro. Por dentro, um andar sobre o outro.
@@ -664,6 +783,31 @@ function montarCidade3D() {
       dentro("predio", 2, caixa3(x - 0.38, 4.76, z - 0.25, x + 0.38, 5.5, z + 0.25, cor));
     }
     dentro("predio", 2, caixa3(14.6, 4.76, -11.35, 15.4, 5.3, -10.65, "#c2643f", { topo: "#e0715e" }));
+    // Prata: o livro de versões (para voltar no tempo), com o relógio ao lado
+    dentro("predio", 1, caixa3(14.75, 2.41, -10.05, 15.05, 3.15, -9.75, "#7a5a3a"));
+    dentro("predio", 1, caixa3(14.62, 3.15, -10.12, 15.18, 3.25, -9.68, "#f6efe0", { topo: "#fffaf0" }));
+    ["#b5834f", "#c3c9d1", "#e0b548"].forEach((cor, i) => dentro("predio", 1, caixa3(14.7 + i * 0.04, 3.25 + i * 0.04, -10.05 + i * 0.03, 15.05 + i * 0.04, 3.29 + i * 0.04, -9.75 + i * 0.03, cor)));
+    dentro("predio", 1, caixa3(15.42, 2.41, -9.93, 15.48, 3.4, -9.87, "#5b6066"));
+    const mostrador = F3(Array.from({ length: 12 }, (_, i) => [15.45 + Math.cos((i / 12) * Math.PI * 2) * 0.22, 3.62 + Math.sin((i / 12) * Math.PI * 2) * 0.22, -9.86]), "#fffaf0", { cull: false });
+    mostrador.dec = [[[15.44, 3.62], [15.46, 3.62], [15.46, 3.78], [15.44, 3.78]], [[15.45, 3.61], [15.58, 3.61], [15.58, 3.63], [15.45, 3.63]]]
+      .map((pts) => F3(pts.map(([x, y]) => [x, y, -9.85]), "#2f3a44", { cull: false }));
+    dentro("predio", 1, [mostrador]);
+    // Ouro: a prensa que junta os arquivos pequenos em poucos grandes (OPTIMIZE)
+    dentro("predio", 2, caixa3(13.25, 4.76, -12.35, 14.25, 5.15, -11.55, "#7d868f", { topo: "#9aa4ae" }));
+    for (const x of [13.32, 14.12]) dentro("predio", 2, caixa3(x, 5.15, -12.02, x + 0.08, 6, -11.88, "#5b6066"));
+    dentro("predio", 2, caixa3(13.3, 5.55, -12.2, 14.2, 5.65, -11.7, "#c2643f"));
+    dentro("predio", 2, caixa3(13.45, 5.15, -12.15, 14.05, 5.45, -11.75, "#e0b548", { topo: "#efdfaa" }));
+    for (let i = 0; i < 7; i++) {
+      const x = 14.42 + (i % 3) * 0.2, z = -12.3 + Math.floor(i / 3) * 0.24;
+      dentro("predio", 2, caixa3(x - 0.07, 4.76, z - 0.07, x + 0.07, 4.9, z + 0.07, "#f4e2b8"));
+    }
+    // Ouro: a catraca do catálogo na saída do elevador
+    for (const z of [-11.55, -10.45]) dentro("predio", 2, caixa3(16.5, 4.76, z - 0.08, 16.7, 5.6, z + 0.08, "#3d4148", { topo: "#5b6066" }));
+    dentro("predio", 2, caixa3(16.56, 5.38, -11.47, 16.64, 5.44, -10.53, "#d2553c"));
+    // Ouro: a janela do SQL, de onde o painel lê direto do lago
+    dentro("predio", 2, caixa3(14.5, 4.76, -9.55, 15.5, 5.4, -9.15, "#7d868f", { topo: "#9aa4ae" }));
+    const telaSql = dentro("predio", 2, caixa3(14.62, 5.4, -9.3, 15.38, 5.95, -9.24, "#273238"));
+    janelas3(telaSql[1], { cols: 4, cor: "#e6b84a", mx: 0.2, my: 0.2, v0: 0.1, v1: 0.8 });
   }
 
   // Lojas especializadas (Data Marts)
@@ -844,13 +988,14 @@ function montarCidade3D() {
     if (!longe(x, z, 0)) continue;
     const s = 0.8 + rnd() * 0.5;
     livres.push([x, z, 1.1 * s]);
-    push(prisma3(x, z, 0, 0.55 * s, 0.14 * s, 0.11 * s, 5, "#7a5a3a"));
+    const arvore = prisma3(x, z, 0, 0.55 * s, 0.14 * s, 0.11 * s, 5, "#7a5a3a");
     if (rnd() < 0.55) {
-      push(prisma3(x, z, 0.45 * s, 1.9 * s, 0.95 * s, 0, 7, rnd() < 0.5 ? "#3f8a57" : "#4a9a62", { rot: rnd() }));
-      push(prisma3(x, z, 1.35 * s, 2.6 * s, 0.68 * s, 0, 7, "#55a56b", { rot: rnd() }));
+      arvore.push(...prisma3(x, z, 0.45 * s, 1.9 * s, 0.95 * s, 0, 7, rnd() < 0.5 ? "#3f8a57" : "#4a9a62", { rot: rnd() }));
+      arvore.push(...prisma3(x, z, 1.35 * s, 2.6 * s, 0.68 * s, 0, 7, "#55a56b", { rot: rnd() }));
     } else {
-      push(esfera3(x, 1.3 * s, z, 0.85 * s, rnd() < 0.5 ? "#5aa86a" : "#6fb46e", { seg: 7, aneis: 4, rot: rnd() }));
+      arvore.push(...esfera3(x, 1.3 * s, z, 0.85 * s, rnd() < 0.5 ? "#5aa86a" : "#6fb46e", { seg: 7, aneis: 4, rot: rnd() }));
     }
+    push(arvore, true);
     arvores++;
   }
   for (let k = 0, pedras = 0; k < 300 && pedras < 10; k++) {
@@ -864,7 +1009,24 @@ function montarCidade3D() {
   const nuvem = (bolas) => bolas.flatMap(([x, y, z, r]) => esfera3(x, y, z, r, "#f7f8f9", { seg: 7, aneis: 4, brilho: 0.08 }));
   const nuvemChuva = nuvem([[0, 0, 0, 1.8], [1.6, -0.3, 0.4, 1.3], [-1.7, -0.3, -0.3, 1.4], [0.4, 0.9, -0.4, 1.3], [-0.8, -0.5, 1.1, 1.1], [0.9, -0.4, -1.2, 1.1]]);
   const nuvemAlta = nuvem([[0, 0, 0, 1.5], [1.4, -0.2, 0.2, 1.1], [-1.3, -0.25, 0, 1.15], [0.2, 0.7, 0, 1]]);
-  return { chao, est, grupos, nuvemChuva, nuvemAlta };
+  // Cada lugar com interior ganha a caixa que o envolve (para saber o que fica dentro, na frente ou atrás dele)
+  for (const g of Object.values(grupos)) {
+    const fs = g.niveis.flatMap((nv) => (nv ? [...nv.solido, ...nv.casca, ...nv.dentro] : []));
+    const c = [0, 1, 2].map((i) => fs.flatMap((f) => f.p.map((p) => p[i])));
+    g.caixa = [Math.min(...c[0]), Math.min(...c[1]), Math.min(...c[2]), Math.max(...c[0]), Math.max(...c[1]), Math.max(...c[2])];
+    g.obj = { ...centroRaio3(fs), arvore: false, a: 1, fundo: false };
+  }
+  return { chao, est, grupos, objs, nuvemChuva, nuvemAlta };
+}
+
+// Centro e raio de um conjunto de faces
+function centroRaio3(fs) {
+  const c = [0, 0, 0];
+  let n = 0, r = 0;
+  for (const f of fs) for (const p of f.p) { c[0] += p[0]; c[1] += p[1]; c[2] += p[2]; n++; }
+  c[0] /= n; c[1] /= n; c[2] /= n;
+  for (const f of fs) for (const p of f.p) r = Math.max(r, Math.hypot(p[0] - c[0], p[1] - c[1], p[2] - c[2]));
+  return { c, r };
 }
 
 // ---------- Câmera e projeção ----------
@@ -947,7 +1109,7 @@ function pintar3(ctx, item) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  if (f.dec) for (const d of f.dec) { const it = prepararFace3(d, true); if (it) pintar3(ctx, it); }
+  if (f.dec) for (const d of f.dec) { const it = prepararFace3(d, true); if (it) { if (item.a) it.a = item.a; pintar3(ctx, it); } }
 }
 
 // ---------- Elementos que se mexem ----------
@@ -1024,6 +1186,8 @@ function figura3(x, z, ang, s, cores, passo = 0, y = 0) {
 }
 
 const CORES_MARINA3 = { roupa: "#e0a92e", calca: "#2e5e4e", pele: "#a8714f", cabelo: "#3b2418" };
+// Por dentro dos lugares, a Marina fica menor (para caber entre as prateleiras); de longe, cresce um pouco.
+const escalaMarina3 = () => (C3.dentro ? 0.68 : 0.85 * Math.max(1, C3.cam.dist / 28));
 
 // A Marina caminha ao lado do pacote, um pouco atrás, sempre no chão.
 function atualizarMarina3(dt) {
@@ -1031,7 +1195,7 @@ function atualizarMarina3(dt) {
   const P = C3.guia;
   if (!rota || !P) { C3.marina = null; return; }
   // Dentro de um prédio, a Marina sobe até o andar da etapa.
-  const alvoY = rota.etapas[P.etapa].piso || 0;
+  const e = rota.etapas[P.etapa], alvoY = e.piso || 0;
   const dAlvo = Math.max(0, P.d - 1.3);
   const q = pontoEm3(rota.caminho, dAlvo), q0 = pontoEm3(rota.caminho, Math.max(0, dAlvo - 0.5));
   let dx = q[0] - q0[0], dz = q[2] - q0[2];
@@ -1039,7 +1203,9 @@ function atualizarMarina3(dt) {
   if (!C3.marina) C3.marina = { x: q[0], z: q[2], y: alvoY, ang: 0, passo: 0, perp: [1, 0], andando: false };
   const m = C3.marina;
   if (L > 1e-3) { dx /= L; dz /= L; m.perp = [-dz, dx]; }
-  const ax = q[0] + m.perp[0] * 0.95, az = q[2] + m.perp[1] * 0.95;
+  let ax = q[0] + m.perp[0] * 0.95, az = q[2] + m.perp[1] * 0.95;
+  // Nas estações por dentro, ela espera num ponto livre, perto do que está sendo explicado.
+  if (e.marina) [ax, az] = e.marina;
   const fx = ax - m.x, fz = az - m.z, dist = Math.hypot(fx, fz);
   if (dist > 9) { m.x = ax; m.z = az; m.y = alvoY; m.andando = false; return; }
   m.y += (alvoY - m.y) * Math.min(1, dt * 2.5);
@@ -1050,6 +1216,10 @@ function atualizarMarina3(dt) {
     m.x += fx * k; m.z += fz * k;
     m.ang = Math.atan2(-fx, fz);
     m.passo += dt * 11 * Math.max(0.6, C3.vel);
+  } else if (e.marina) {
+    // Parada na estação, ela olha para o pacote
+    const p = pontoEm3(rota.caminho, P.d);
+    m.ang = Math.atan2(-(p[0] - m.x), p[2] - m.z);
   }
 }
 
@@ -1098,10 +1268,52 @@ function desenharFluxos3(lista) {
 }
 
 // Balão de fala da Marina, sobre a cabeça dela, com quebra de linha.
+// ---------- Balão das etapas (a legenda sobre a maquete) ----------
+const sobrepoe3 = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+function retLegenda3() {
+  const el = document.getElementById("c3d-legenda");
+  return el && el.offsetWidth ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : null;
+}
+
+// Escolhe o canto (em cima ou embaixo, à esquerda ou à direita) onde o balão cobre menos nomes, menos a fala
+// da Marina e menos o ponto da etapa. Só troca de canto quando a melhora é clara, para o balão não ficar pulando.
+function posicionarLegenda3() {
+  const el = document.getElementById("c3d-legenda");
+  if (!el || !el.offsetWidth || !C3.obst) return;
+  const agora = performance.now();
+  if (agora - (C3.legAval || 0) < 250) return;
+  C3.legAval = agora;
+  const w = el.offsetWidth, h = el.offsetHeight, W = C3.W, H = C3.H, m = W < 600 ? 8 : 12;
+  const ctrl = el.parentElement.querySelector(".c3d-controles");
+  const cr = ctrl ? { x: ctrl.offsetLeft, y: ctrl.offsetTop, w: ctrl.offsetWidth, h: ctrl.offsetHeight } : null;
+  const embaixo = (x) => { const r = { x, y: H - h - m, w, h }; if (cr && sobrepoe3(r, cr) > 0) r.y = cr.y - h - 8; return r; };
+  const cantos = { tl: { x: m, y: m, w, h }, tr: { x: W - w - m, y: m, w, h }, bl: embaixo(m), br: embaixo(W - w - m) };
+  // Leve preferência por ficar em cima, à esquerda (onde se começa a ler)
+  const vies = { tl: 0, tr: 0.03, bl: 0.06, br: 0.08 }, area = w * h, nota = {};
+  let melhor = null;
+  for (const [k, r] of Object.entries(cantos)) {
+    if (r.y < m || r.x < m - 0.5) continue;
+    nota[k] = vies[k] * area + C3.obst.reduce((n, o) => n + sobrepoe3(r, o) * o.p, 0);
+    if (!melhor || nota[k] < nota[melhor]) melhor = k;
+  }
+  if (!melhor) return;
+  const atual = nota[C3.legPos] === undefined ? null : C3.legPos;
+  if (!atual || (melhor !== atual && nota[melhor] < nota[atual] * 0.65 - area * 0.02 && agora - (C3.legTroca || 0) > 900)) {
+    if (atual && melhor !== atual) C3.legTroca = agora;
+    C3.legPos = melhor;
+  }
+  const r = cantos[C3.legPos];
+  if (Math.abs(r.x - el.offsetLeft) > 0.5 || Math.abs(r.y - el.offsetTop) > 0.5) {
+    el.style.left = r.x + "px";
+    el.style.top = r.y + "px";
+  }
+}
+
 function desenharBalao3(ctx) {
   const m = C3.marina, e = etapaAtual3();
   if (!m || !e || !e.fala || C3.guia.estado !== "parado") return;
-  const s = 0.85 * Math.max(1, C3.cam.dist / 28);
+  const s = escalaMarina3();
   const q = projetar3([m.x, m.y + 1.75 * s, m.z]);
   if (!q) return;
   const fonte = '600 12px system-ui, -apple-system, "Segoe UI", sans-serif';
@@ -1114,16 +1326,32 @@ function desenharBalao3(ctx) {
   }
   if (linha) linhas.push(linha);
   const w = Math.max(...linhas.map((l) => ctx.measureText(l).width)) + 20, h = linhas.length * 16 + 12;
-  const x = Math.max(6, Math.min(C3.W - w - 6, q[0] - w / 2)), y = Math.max(6, q[1] - h - 12);
+  // A fala fica centrada na cabeça da Marina ou puxada para um lado, onde cobrir menos nomes
+  const cobre = (x0) => (C3.nomesTela || []).reduce((n, r) => n + sobrepoe3({ x: x0, y: Math.max(6, q[1] - h - 12), w, h }, r), 0);
+  const xs = [q[0] - w / 2, q[0] - w + 22, q[0] - 22].map((v) => Math.max(6, Math.min(C3.W - w - 6, v)));
+  const notas = xs.map((v, i) => cobre(v) + i * 40);
+  const x = xs[notas.indexOf(Math.min(...notas))];
+  let y = Math.max(6, q[1] - h - 12);
+  C3.obst?.push({ x, y, w, h, p: 3 }, { x: q[0] - 18, y: q[1] - 6, w: 36, h: 70, p: 2 });
+  const L = C3.legRet;
+  if (L && sobrepoe3({ x, y, w, h }, L)) y = L.y < C3.H / 2 ? L.y + L.h + 6 : L.y - h - 6;
+  // Balão abaixo da cabeça (quando teve de descer): a ponta sai de cima
+  const abaixo = y > q[1] - 4;
   ctx.fillStyle = "rgba(255,253,246,.97)";
   ctx.strokeStyle = "rgba(174,67,42,.9)";
   ctx.lineWidth = 1.5;
   pilula3(ctx, x, y, w, h, 10);
   ctx.fill(); ctx.stroke();
   const px = Math.max(x + 12, Math.min(x + w - 12, q[0]));
-  ctx.beginPath(); ctx.moveTo(px - 6, y + h - 0.5); ctx.lineTo(q[0], Math.min(q[1] - 2, y + h + 10)); ctx.lineTo(px + 6, y + h - 0.5); ctx.closePath();
-  ctx.fill(); ctx.stroke();
-  ctx.fillRect(px - 5.5, y + h - 2.5, 11, 3);
+  if (abaixo) {
+    ctx.beginPath(); ctx.moveTo(px - 6, y + 0.5); ctx.lineTo(q[0], Math.max(q[1] + 2, y - 10)); ctx.lineTo(px + 6, y + 0.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(px - 5.5, y - 0.5, 11, 3);
+  } else {
+    ctx.beginPath(); ctx.moveTo(px - 6, y + h - 0.5); ctx.lineTo(q[0], Math.min(q[1] - 2, y + h + 10)); ctx.lineTo(px + 6, y + h - 0.5); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillRect(px - 5.5, y + h - 2.5, 11, 3);
+  }
   ctx.fillStyle = "#163c32"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = fonte;
   linhas.forEach((l, i) => ctx.fillText(l, x + 10, y + 14 + i * 16));
 }
@@ -1219,6 +1447,13 @@ function engenharia3(lista, juntar) {
     }
   } else if (C3.dentro === "usina") {
     USINA3D.workers.forEach((x, i) => brilho3(lista, [x, 1.25, -18.1], 0.3, "120,220,150", 0.5 + 0.5 * Math.abs(Math.sin(t * 6 + i))));
+  } else if (C3.dentro === "mercado") {
+    // Conferência: a luz verde (passa) e a vermelha (volta) se revezam; a catraca pisca verde
+    const passa = (t * 0.6) % 2 > 0.6;
+    brilho3(lista, passa ? [-2.6, 1.82, -8.54] : [-2.6, 1.82, -8.06], 0.3, passa ? "63,191,127" : "224,83,63", 0.9);
+    brilho3(lista, [2.56, 1, -8.66], 0.22, "63,191,127", 0.5 + 0.5 * Math.abs(Math.sin(t * 3)));
+  } else if (C3.dentro === "predio" && (etapaAtual3()?.piso || 0) > 4) {
+    brilho3(lista, [16.6, 5.7, -11.55], 0.22, "63,191,127", 0.5 + 0.5 * Math.abs(Math.sin(t * 3)));
   } else if (C3.dentro === "oficina") {
     // Portão dos testes: vermelho volta para a bancada, verde segue
     const verde = (t * 0.5) % 3 > 0.7;
@@ -1233,12 +1468,22 @@ function engenharia3(lista, juntar) {
 function interior3(lista, g, piso) {
   const camadas = [];
   // O piso fica na ordem em que foi montado (a laje primeiro, as faixas por cima); o resto, por distância.
-  const prep = (fs, porDentro, ordenar = true) => { const its = fs.map((f) => prepararFace3(f, false, porDentro)).filter(Boolean); return ordenar ? its.sort((a, b) => b.z - a.z) : its; };
+  const prep = (fs, porDentro, ordenar = true) => {
+    const its = [];
+    for (const f of fs) {
+      const it = prepararFace3(f, false, porDentro);
+      if (!it) continue;
+      const o = f.iobj === undefined ? null : g.objs[f.iobj];
+      if (o && o.a < 0.99) it.a = (it.a || 1) * o.a;
+      its.push(it);
+    }
+    return ordenar ? its.sort((a, b) => b.z - a.z) : its;
+  };
   for (const nv of g.niveis) {
     if (!nv || (piso !== undefined && nv.y0 > piso + 0.01)) continue;
     camadas.push(prep(nv.solido, false), prep(nv.casca, true), prep(nv.dentro.filter((f) => f.piso), false, false), prep(nv.dentro.filter((f) => !f.piso), false));
   }
-  lista.push({ z: paraCamera3(g.centro)[2] + g.raio, s: (ctx) => { for (const c of camadas) for (const it of c) pintar3(ctx, it); } });
+  lista.push({ interior: true, z: paraCamera3(g.centro)[2] + g.raio, s: (ctx) => { for (const c of camadas) for (const it of c) pintar3(ctx, it); } });
 }
 
 // "E se der errado?": o que muda na maquete em cada etapa das simulações de falha.
@@ -1296,7 +1541,10 @@ function efeitos3(lista, juntar) {
 
 function dinamicos3(lista) {
   const t = C3.t, cena = C3.cena;
-  const juntar = (fs, a = 1) => { for (const f of fs) { const it = prepararFace3(f); if (it) { if (a < 1) it.a = a; lista.push(it); } } };
+  const vd = C3.vistaDentro;
+  // Por dentro, o que se mexe fora do lugar aberto e não está na frente dele é pintado antes dele
+  const foraAtras = (f, it) => { if (!vd || it.z < vd.zPerto) return false; const [x0, , z0, x1, , z1] = vd.caixa, p = f.p[0]; return p[0] < x0 - 0.05 || p[0] > x1 + 0.05 || p[2] < z0 - 0.05 || p[2] > z1 + 0.05; };
+  const juntar = (fs, a = 1) => { for (const f of fs) { const it = prepararFace3(f); if (it) { if (a < 1) it.a = a; if (foraAtras(f, it)) it.fundo = true; lista.push(it); } } };
   const nuvemEm = (faces, x, y, z, perto) => {
     const a = Math.max(0, Math.min(1, (Math.hypot(x - C3.cb.E[0], y - C3.cb.E[1], z - C3.cb.E[2]) - perto) / perto));
     if (a > 0.02) juntar(mover3(faces, x, y, z), a);
@@ -1371,7 +1619,9 @@ function dinamicos3(lista) {
   const rota = rotaAtual3();
   if (rota && C3.guia) {
     const P = C3.guia, parado = P.estado === "parado";
-    pacote3(lista, rota.id, pontoEm3(rota.caminho, P.d), rota.cor, rota.secundario && P.etapa === rota.juntaEm && parado ? 0.46 : 0.36);
+    // Por dentro, o pacote fica menor, do tamanho das caixas nas prateleiras
+    const tamPacote = C3.dentro && rota.interno ? 0.2 : rota.secundario && P.etapa === rota.juntaEm && parado ? 0.46 : 0.36;
+    pacote3(lista, rota.id, pontoEm3(rota.caminho, P.d), rota.cor, tamPacote);
     if (rota.secundario) {
       const k = rota.juntaEm, limite = rota.caminho.paradasD[k];
       const juntou = P.d >= limite - 0.01 && (P.etapa > k || parado);
@@ -1388,10 +1638,10 @@ function dinamicos3(lista) {
 
   // A Marina acompanha o percurso escolhido
   if (C3.marina) {
-    const m = C3.marina, s = 0.85 * Math.max(1, C3.cam.dist / 28);
+    const m = C3.marina, s = escalaMarina3();
     juntar(figura3(m.x, m.z, m.ang, s, CORES_MARINA3, m.andando ? m.passo : 0, m.y));
   }
-  if (C3.fluxos) desenharFluxos3(lista);
+  if (C3.fluxos && !rotaAtual3()?.interno) desenharFluxos3(lista);
 }
 
 // Água do lago: a superfície ondula e muda de cor com a luz.
@@ -1464,8 +1714,16 @@ function pilula3(ctx, x, y, w, h, r) {
 
 function desenharRotulos3(ctx) {
   C3.rotulos = [];
+  // O que o balão das etapas deve evitar cobrir (nomes, a fala da Marina, o ponto da etapa), com o peso de cada um
+  C3.obst = [];
+  // Onde cada nome foi desenhado (a fala da Marina tenta não cobrir nenhum)
+  C3.nomesTela = [];
+  const L = C3.legRet = retLegenda3();
   const e = etapaAtual3();
+  if (e?.foco && C3.percurso !== "desafio") { const q = projetar3(e.foco); if (q) C3.obst.push({ x: q[0] - 45, y: q[1] - 45, w: 90, h: 90, p: 4 }); }
   const grupo = e?.lugar;
+  // Com a câmera bem perto (estações por dentro), só aparecem os rótulos junto da estação da etapa.
+  const perto = !!e && e.dist < 10;
   // Na visão de uma nuvem, a segunda linha mostra o serviço equivalente no lugar do conceito.
   const nv = VISOES3D.indexOf(C3.visao) - 1;
   // No desafio, só os nomes dos lugares (são as respostas); depois de responder, o certo fica verde e o errado, vermelho.
@@ -1476,6 +1734,7 @@ function desenharRotulos3(ctx) {
     ...LUGARES3D.map((l) => ({ ...l, grande: true, destaque: l.id === grupo, cor: corDesafio(l.id),
       ...(nv >= 0 && l.nuvens ? { sub: l.nuvens[nv], subCor: COR_NUVEM3[C3.visao] } : {}) })),
     ...(D ? [] : DETALHES3D.filter((d) => (d.dentro ? C3.dentro === d.dentro && (d.andar === undefined || d.andar === (e.piso || 0))
+      && (perto ? Math.hypot(d.p[0] - e.foco[0], d.p[2] - e.foco[2]) < 1.1 : !d.estacao)
       : (d.grupo === grupo || C3.cam.dist < 23) && !(C3.dentro === d.grupo && e.piso !== undefined && d.p[1] > e.piso + 2.2)))
       .map((d) => ({ ...d, grande: false })))
   ];
@@ -1493,12 +1752,16 @@ function desenharRotulos3(ctx) {
     ctx.font = `600 11px ${fonte}`;
     const w2 = l.sub ? ctx.measureText(l.sub).width : 0;
     const w = Math.max(w1, w2) + 18, h = l.sub ? 36 : 22;
-    const x = q[0] - w / 2, y = q[1] - h - (l.grande ? 12 : 6);
+    const x = q[0] - w / 2;
+    let y = q[1] - h - (l.grande ? 12 : 6);
+    C3.obst.push({ x, y, w, h, p: l.destaque ? 2 : 1 });
+    // Se o balão das etapas cobre o nome, o nome desce (ou sobe) para fora dele, ainda ligado ao seu ponto
+    if (L && sobrepoe3({ x, y, w, h }, L)) y = L.y < C3.H / 2 ? L.y + L.h + 4 : L.y - h - 4;
     ctx.strokeStyle = "rgba(22,60,50,.55)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
     ctx.moveTo(q[0], q[1]);
-    ctx.lineTo(q[0], y + h);
+    ctx.lineTo(q[0], y + h <= q[1] ? y + h : y);
     ctx.stroke();
     ctx.fillStyle = "rgba(22,60,50,.9)";
     ctx.beginPath();
@@ -1517,6 +1780,7 @@ function desenharRotulos3(ctx) {
       ctx.fillStyle = l.subCor || (l.destaque ? "#ffe2c9" : "#ffe39a");
       ctx.fillText(l.sub, q[0], y + 26);
     }
+    C3.nomesTela.push({ x, y, w, h });
     if (l.termo) C3.rotulos.push({ x, y, w, h, termo: l.termo, lugar: l.grande ? l.id : null });
   }
 }
@@ -1601,11 +1865,89 @@ function logica3(dtReal) {
   cam.alvo = V3.lerp(cam.alvo, C3.desejo.alvo, k);
   // Tela em pé (celular) mostra menos dos lados: a câmera recua um pouco.
   const aspecto = C3.W / Math.max(1, C3.H), recuo = aspecto < 1.1 ? 1 + (1.1 - aspecto) * 0.6 : 1;
-  cam.dist += (C3.desejo.dist * C3.zoom * CAMERAS3D[C3.camModo].zoom * recuo - cam.dist) * k;
-  cam.pitch += (C3.desejo.pitch - cam.pitch) * k;
-  if (C3.girar && C3.tocando && performance.now() - C3.ultimaInteracao > 3500) cam.yaw += dtReal * (e ? 0.05 : 0.09);
+  // (por dentro, a câmera de rua não chega tão perto: a Marina taparia a estação)
+  const zoomModo = C3.dentro && e?.dist < 10 ? Math.max(0.85, CAMERAS3D[C3.camModo].zoom) : CAMERAS3D[C3.camModo].zoom;
+  cam.dist += (C3.desejo.dist * C3.zoom * zoomModo * recuo - cam.dist) * k;
+  // Nas estações por dentro, a câmera olha mais de cima (de lado, as prateleiras escondem a estação)
+  const pitchAlvo = C3.dentro && e?.dist < 10 ? Math.max(C3.desejo.pitch, 0.8) : C3.desejo.pitch;
+  cam.pitch += (pitchAlvo - cam.pitch) * k;
+  // Nas estações por dentro, a câmera se vira para o melhor ângulo quando a etapa começa e fica parada ali
+  // (quem quiser pode girar com o dedo ou o mouse).
+  const chave = C3.percurso + ":" + (P ? P.etapa : ""), agora = performance.now();
+  if (chave !== C3.chaveYaw) { C3.chaveYaw = chave; C3.yawAte = agora + 3200; }
+  if (e?.yaw !== undefined) {
+    if (agora < C3.yawAte && agora - C3.ultimaInteracao > 600) cam.yaw += Math.atan2(Math.sin(e.yaw - cam.yaw), Math.cos(e.yaw - cam.yaw)) * k;
+  } else if (C3.girar && C3.tocando && agora - C3.ultimaInteracao > 3500) cam.yaw += dtReal * (e ? 0.05 : 0.09);
   const depois = [cam.yaw, cam.pitch, cam.dist, ...cam.alvo];
   if (antes.some((v, i) => Math.abs(v - depois[i]) > 1e-4)) C3.sujo = true;
+}
+
+// O que atrapalha a vista fica transparente: as árvores entre a câmera e o que a etapa mostra e, na visão
+// por dentro, tudo o que está na frente do lugar aberto. O que está ao lado ou atrás do lugar aberto é
+// pintado antes dele, para nada de fora (uma árvore, uma esteira) aparecer atravessando as paredes.
+function transparencias3() {
+  const cena = C3.cena, b = C3.cb, e = etapaAtual3();
+  const agora = performance.now();
+  const k = REDUZIR3 ? 1 : Math.min(1, ((agora - (C3.tAlfa || agora)) / 1000) * 7);
+  C3.tAlfa = agora;
+  const g = C3.dentro ? cena.grupos[C3.dentro] : null;
+  C3.vistaDentro = null;
+  if (g) {
+    const [x0, y0, z0, x1, y1, z1] = g.caixa;
+    let zPerto = Infinity, zLonge = -Infinity, sx0 = Infinity, sy0 = Infinity, sx1 = -Infinity, sy1 = -Infinity;
+    for (const x of [x0, x1]) for (const y of [y0, y1]) for (const z of [z0, z1]) {
+      const c = paraCamera3([x, y, z]);
+      zPerto = Math.min(zPerto, c[2]); zLonge = Math.max(zLonge, c[2]);
+      const z2 = Math.max(c[2], PERTO3), sx = b.cx + (b.f * c[0]) / z2, sy = b.cy - (b.f * c[1]) / z2;
+      sx0 = Math.min(sx0, sx); sx1 = Math.max(sx1, sx); sy0 = Math.min(sy0, sy); sy1 = Math.max(sy1, sy);
+    }
+    C3.vistaDentro = { caixa: g.caixa, zPerto, zLonge, tela: [sx0, sy0, sx1, sy1] };
+  }
+  const vd = C3.vistaDentro, foco = !g && e?.foco ? projetar3(e.foco) : null;
+  let mexeu = false;
+  const avaliar = (o) => {
+    const c = paraCamera3(o.c);
+    let alvo = 1;
+    o.fundo = false;
+    if (c[2] > PERTO3) {
+      const sx = b.cx + (b.f * c[0]) / c[2], sy = b.cy - (b.f * c[1]) / c[2], sr = (b.f * o.r) / c[2];
+      if (vd) {
+        const t = vd.tela;
+        if (c[2] + o.r * 0.3 >= vd.zPerto) o.fundo = true;
+        else if (sx + sr > t[0] && sx - sr < t[2] && sy + sr > t[1] && sy - sr < t[3]) alvo = 0.2;
+      } else if (foco && o.arvore && c[2] < foco[2] - 1 && Math.hypot(sx - foco[0], sy - foco[1]) < sr + 50) alvo = 0.3;
+    }
+    if (Math.abs(alvo - o.a) > 0.01) { o.a += (alvo - o.a) * k; mexeu = true; } else o.a = alvo;
+  };
+  cena.objs.forEach(avaliar);
+  for (const [id, gr] of Object.entries(cena.grupos)) if (id !== C3.dentro) avaliar(gr.obj);
+  // Por dentro, de perto: os móveis entre a câmera e a estação da etapa ficam transparentes
+  if (g) {
+    const fq = e?.foco && e.dist < 10 ? projetar3(e.foco) : null;
+    for (const o of g.objs) {
+      let alvo = 1;
+      if (fq && Math.hypot(o.c[0] - e.foco[0], o.c[2] - e.foco[2]) > 0.7) {
+        const c = paraCamera3(o.c);
+        if (c[2] > PERTO3 && c[2] < fq[2] - 0.3) {
+          const sx = b.cx + (b.f * c[0]) / c[2], sy = b.cy - (b.f * c[1]) / c[2], sr = (b.f * o.r) / c[2];
+          if (Math.abs(sx - fq[0]) < sr + 70 && Math.abs(sy - fq[1]) < sr + 60) alvo = 0.25;
+        }
+      }
+      if (Math.abs(alvo - o.a) > 0.01) { o.a += (alvo - o.a) * k; mexeu = true; } else o.a = alvo;
+    }
+  }
+  if (mexeu) C3.sujo = true;
+}
+
+// Junta uma face estática à pintura, com a transparência e a camada do objeto a que ela pertence
+function juntarFace3(lista, f, o) {
+  const it = prepararFace3(f);
+  if (!it) return;
+  if (o) {
+    if (o.a < 0.99) it.a = (it.a || 1) * o.a;
+    if (o.fundo) it.fundo = true;
+  }
+  lista.push(it);
 }
 
 function desenhar3() {
@@ -1617,17 +1959,22 @@ function desenhar3() {
   for (const f of C3.cena.chao) { const it = prepararFace3(f); if (it) pintar3(ctx, it); }
   desenharAgua3(ctx);
   if (!C3.dentro) desenharAnel3(ctx);
-  const lista = [];
-  for (const f of C3.cena.est) { const it = prepararFace3(f); if (it) lista.push(it); }
+  transparencias3();
+  const lista = [], objs = C3.cena.objs;
+  for (const f of C3.cena.est) juntarFace3(lista, f, objs[f.obj]);
   for (const [id, g] of Object.entries(C3.cena.grupos)) {
     if (C3.dentro === id) { interior3(lista, g, etapaAtual3()?.piso); continue; }
-    for (const nv of g.niveis) for (const f of [...nv.solido, ...nv.casca]) { const it = prepararFace3(f); if (it) lista.push(it); }
+    for (const nv of g.niveis) for (const f of [...nv.solido, ...nv.casca]) juntarFace3(lista, f, g.obj);
   }
   dinamicos3(lista);
-  lista.sort((a, b) => b.z - a.z);
+  // Por dentro: o que está mais longe que o lugar aberto também vai para o fundo (pintado antes dele)
+  const vd = C3.vistaDentro;
+  if (vd) for (const it of lista) if (!it.interior && it.z > vd.zLonge) it.fundo = true;
+  lista.sort((a, b) => (b.fundo ? 1 : 0) - (a.fundo ? 1 : 0) || b.z - a.z);
   for (const it of lista) { if (it.s) it.s(ctx); else pintar3(ctx, it); }
   desenharRotulos3(ctx);
   desenharBalao3(ctx);
+  posicionarLegenda3();
 }
 
 function quadro3(agora) {
@@ -1717,6 +2064,12 @@ function quadroNuvem3(et) {
   const v = C3.visao === "cidade" ? "ms" : C3.visao;
   const rotulo = { ms: t("No ambiente Microsoft:"), gcp: t("No Google Cloud:"), aws: t("Na AWS:") }[v];
   return `<p class="c3d-ms c3d-nuvem-${v}"><strong>${rotulo}</strong> ${comGlossario(et[v])}</p>`;
+}
+
+// Primeira frase da explicação "Nos dados", mostrada no cabeçalho da maquete.
+function resumo3(texto) {
+  const m = texto.match(/^.*?[.!?](?=\s|$)/);
+  return m ? m[0] : texto;
 }
 
 function legendaFases3() {
@@ -1850,7 +2203,7 @@ function atualizarPainel3D() {
         <button type="button" class="text-button" data-termo="${et.termo}">${icon("bulb")} ${t("Entender o conceito")}</button></div>` : ""}
     </li>`).join("")}</ol>
     <div class="c3d-nav"><button type="button" class="button quiet" data-c3="anterior" ${P.etapa === 0 ? "disabled" : ""}>${icon("back")} ${t("Anterior")}</button><button type="button" class="button primary" data-c3="proxima">${P.etapa === rota.etapas.length - 1 ? t("Recomeçar") : t("Próxima")} ${icon("arrow")}</button></div>`;
-  if (legenda) legenda.innerHTML = `<span class="fase ${classeFase3(e.fase)}">${nomeFase3(e.fase)}</span> <b>${t("Etapa {n} de {total}", { n: P.etapa + 1, total: rota.etapas.length })}:</b> ${e.titulo}${legendaFases3()}`;
+  if (legenda) legenda.innerHTML = `<span class="c3d-leg-topo"><span class="fase ${classeFase3(e.fase)}">${nomeFase3(e.fase)}</span> <b>${t("Etapa {n} de {total}", { n: P.etapa + 1, total: rota.etapas.length })}:</b> ${e.titulo}</span><span class="c3d-leg-resumo">${resumo3(e.dados)}</span>${legendaFases3()}`;
   // No painel lateral com rolagem própria, mantém a etapa atual à vista (sem mexer na página).
   const painel = caixa.closest(".c3d-painel"), atual = caixa.querySelector("li.atual");
   if (painel && atual && painel.scrollHeight > painel.clientHeight + 4) {

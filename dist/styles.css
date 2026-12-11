@@ -439,6 +439,7 @@ button.flow-place:hover, button.flow-place:focus-visible { box-shadow: inset 0 0
 }
 @media (prefers-reduced-motion: reduce) {
   .map-flow, .flow-line { animation: none; }
+  .c3d-legenda { transition: none; }
 }
 
 /* ---------- Missões da Marina ---------- */
@@ -779,8 +780,12 @@ dialog .text-button { margin-top: .9rem; display: inline-flex; align-items: cent
 .c3d-palco { position: relative; height: min(74vh, 720px); min-height: 420px; overflow: hidden; border: 1px solid var(--line); border-radius: 1.2rem; background: linear-gradient(#a9d3e6, #dcedee 55%, #f1ead4); touch-action: none; user-select: none; -webkit-user-select: none; }
 .c3d-palco canvas { display: block; width: 100%; height: 100%; cursor: grab; }
 .c3d-palco canvas:focus-visible { outline: 3px solid #08725c; outline-offset: -3px; }
-.c3d-legenda { position: absolute; left: .75rem; top: .75rem; max-width: calc(100% - 1.5rem); width: fit-content; border-radius: .8rem; background: #fffdf6eb; box-shadow: 0 4px 16px #163c321f; padding: .45rem .75rem; font-size: .86rem; line-height: 1.35; pointer-events: none; }
+/* O balão das etapas muda sozinho de canto (cidade3d.js, posicionarLegenda3) para não cobrir os nomes e a fala da Marina */
+.c3d-legenda { position: absolute; left: .75rem; top: .75rem; max-width: min(34rem, calc(100% - 1.5rem)); width: fit-content; transition: left .35s ease, top .35s ease; border-radius: .8rem; background: #fffdf6eb; box-shadow: 0 4px 16px #163c321f; padding: .45rem .75rem; font-size: .86rem; line-height: 1.35; pointer-events: none; }
 .c3d-legenda:empty { display: none; }
+/* Cabeçalho da maquete: o título da etapa e, embaixo, a primeira frase da explicação (até 3 linhas no total) */
+.c3d-leg-topo { display: block; }
+.c3d-leg-resumo { display: -webkit-box; margin-top: .15rem; overflow: hidden; color: var(--subtle); font-size: .82rem; line-height: 1.35; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .c3d-controles { position: absolute; right: .75rem; bottom: .75rem; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
 .c3d-controles button { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-width: 40px; min-height: 40px; border: 0; border-radius: .7rem; background: #fffdf6f0; box-shadow: 0 2px 10px #163c3224; padding: .35rem .7rem; font-size: .82rem; font-weight: 720; }
 .c3d-controles button:hover { background: #fff; }
@@ -881,6 +886,7 @@ dialog .text-button { margin-top: .9rem; display: inline-flex; align-items: cent
   .c3d-controles { left: .6rem; right: .6rem; bottom: .6rem; }
   .c3d-controles button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .c3d-legenda { font-size: .8rem; left: .5rem; top: .5rem; max-width: calc(100% - 1rem); }
+  .c3d-leg-resumo { font-size: .76rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mm-no { transition: none; }
