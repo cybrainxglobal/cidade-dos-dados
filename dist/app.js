@@ -64,13 +64,15 @@ const questionId = (topic, prompt) => {
 
 const questions = Object.entries(quizText).flatMap(([topic, block]) =>
   block.trim().split("\n").map((row) => {
-    const [prompt, correct, distractorA, distractorB, reason] = row.split("|").map((item) => item.trim());
-    return { id: questionId(topic, prompt), topic, prompt, options: [correct, distractorA, distractorB], reason };
+    const [prompt, correct, distractorA, distractorB, distractorC, reason] = row.split("|").map((item) => item.trim());
+    return { id: questionId(topic, prompt), topic, prompt, options: [correct, distractorA, distractorB, distractorC], reason };
   })
 );
 const questionsById = new Map(questions.map((q) => [q.id, q]));
 // O id da pergunta vem do enunciado, que muda com o idioma: cada idioma guarda a sua rodada.
-const QUIZ_KEY = "cidade-dos-dados-quiz-v2" + (IDIOMA_ATUAL === "pt" ? "" : "-" + IDIOMA_ATUAL);
+// v3: perguntas com 4 alternativas. A rodada salva no formato antigo (3 alternativas) é descartada.
+const QUIZ_SUFIXO = IDIOMA_ATUAL === "pt" ? "" : "-" + IDIOMA_ATUAL;
+const QUIZ_KEY = "cidade-dos-dados-quiz-v3" + QUIZ_SUFIXO;
 let locationId = readRoute();
 // Filtro dos cenários: "*" mostra todos; os outros valores são os temas (já no idioma escolhido).
 let caseFilter = "*";
@@ -433,11 +435,12 @@ function shuffle(values) {
 function readQuiz() {
   try {
     localStorage.removeItem("cidade-dos-dados-quiz-v1");
+    localStorage.removeItem("cidade-dos-dados-quiz-v2" + QUIZ_SUFIXO);
     const stored = JSON.parse(localStorage.getItem(QUIZ_KEY));
     if (!stored?.ids?.length || !stored.answers || !stored.orders || !Number.isInteger(stored.index)) return null;
-    const ids = stored.ids.filter((id) => questionsById.has(id) && Array.isArray(stored.orders[id]) && stored.orders[id].length === 3);
+    const ids = stored.ids.filter((id) => questionsById.has(id) && Array.isArray(stored.orders[id]) && stored.orders[id].length === 4);
     if (!ids.length) return null;
-    const answers = Object.fromEntries(Object.entries(stored.answers).filter(([id, answer]) => ids.includes(id) && [0, 1, 2].includes(answer)));
+    const answers = Object.fromEntries(Object.entries(stored.answers).filter(([id, answer]) => ids.includes(id) && [0, 1, 2, 3].includes(answer)));
     return { ids, answers, orders: stored.orders, index: Math.min(Math.max(stored.index, 0), ids.length) };
   } catch {}
   return null;
@@ -448,7 +451,7 @@ function saveQuiz() {
 }
 
 function startQuiz(ids) {
-  currentQuiz = { ids, answers: {}, index: 0, orders: Object.fromEntries(ids.map((id) => [id, shuffle([0, 1, 2])])) };
+  currentQuiz = { ids, answers: {}, index: 0, orders: Object.fromEntries(ids.map((id) => [id, shuffle([0, 1, 2, 3])])) };
   quizSetup = false;
   saveQuiz();
 }
@@ -514,7 +517,7 @@ function renderQuiz() {
       <div class="eyebrow">${icon(stop.icon)} ${stop.termo}</div>
       <h1 tabindex="-1">${q.prompt}</h1>
       <div class="quiz-options" role="group" aria-label="${t("Alternativas")}">
-        ${orders[id].map((option, i) => `<button type="button" data-quiz-answer="${option}" class="quiz-option ${answered && option === 0 ? "correct" : ""} ${answered && answers[id] === option && option !== 0 ? "incorrect" : ""}" aria-pressed="${answers[id] === option}" ${answered ? 'aria-disabled="true"' : ""}><span>${"ABC"[i]}</span>${q.options[option]}</button>`).join("")}
+        ${orders[id].map((option, i) => `<button type="button" data-quiz-answer="${option}" class="quiz-option ${answered && option === 0 ? "correct" : ""} ${answered && answers[id] === option && option !== 0 ? "incorrect" : ""}" aria-pressed="${answers[id] === option}" ${answered ? 'aria-disabled="true"' : ""}><span>${"ABCD"[i]}</span>${q.options[option]}</button>`).join("")}
       </div>
       <div class="quiz-result" aria-live="polite">${answered ? quizFeedback(q, answers[id]) : ""}</div>
       <div class="quiz-actions">
